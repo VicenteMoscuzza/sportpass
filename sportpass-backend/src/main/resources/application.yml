@@ -21,3 +21,6 @@ server:
 jwt:
   secret: ***REMOVED***
   expiration: 86400000
+
+mercadopago:
+  access-token: ***REMOVED***

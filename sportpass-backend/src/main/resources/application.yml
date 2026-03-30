@@ -1,8 +1,8 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/sportpass
-    username: postgres
-    password: ***REMOVED***
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -19,8 +19,8 @@ server:
   port: 8080
 
 jwt:
-  secret: ***REMOVED***
+  secret: ${JWT_SECRET}
   expiration: 86400000
 
 mercadopago:
-  access-token: ***REMOVED***
+  access-token: ${MP_ACCESS_TOKEN}

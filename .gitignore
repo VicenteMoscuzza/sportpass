@@ -1,0 +1,4 @@
+# Secretos: nunca subir
+.env
+.env.*
+!.env.example

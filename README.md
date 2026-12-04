@@ -17,15 +17,7 @@ CapaTecnologíaBackendJava + Spring Boot 3.5SeguridadSpring Security + JWT (Http
 
   ` CREATE DATABASE sportpass; `
 
-3. ` Configurá src/main/resources/application.yml: `
-
-  ```
-    spring:
-      datasource:
-      url: jdbc:postgresql://localhost:5432/sportpass
-      username: postgres
-      password: tu_password
-  ```
+3. Configurá las credenciales: copiá `sportpass-backend/.env.example` como `sportpass-backend/.env` y completá los valores (base de datos, `JWT_SECRET`, token de Mercado Pago y mail). El archivo `.env` está en `.gitignore` y no se sube al repositorio.
 
 4. Levantá el backend:
 

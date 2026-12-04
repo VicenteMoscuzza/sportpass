@@ -1,8 +1,11 @@
 spring:
+  config:
+    # Lee las credenciales desde sportpass-backend/.env (no se sube a git)
+    import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/sportpass
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${SPORTPASS_DB_URL:jdbc:postgresql://localhost:5432/sportpass}
+    username: ${SPORTPASS_DB_USERNAME}
+    password: ${SPORTPASS_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -17,8 +20,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    username: ${SPORTPASS_MAIL_USERNAME}
+    password: ${SPORTPASS_MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -30,8 +33,8 @@ server:
   port: 8080
 
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${SPORTPASS_JWT_SECRET}
   expiration: 86400000
 
 mercadopago:
-  access-token: ${MP_ACCESS_TOKEN}
+  access-token: ${SPORTPASS_MP_ACCESS_TOKEN}

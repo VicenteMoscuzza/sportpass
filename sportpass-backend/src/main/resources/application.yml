@@ -38,3 +38,12 @@ jwt:
 
 mercadopago:
   access-token: ${SPORTPASS_MP_ACCESS_TOKEN}
+
+app:
+  # A dónde vuelve el usuario después de pagar
+  frontend-url: ${SPORTPASS_FRONTEND_URL:http://localhost:4200}
+  # URL pública del backend para el webhook de Mercado Pago (ej. https://xxxx.ngrok-free.app).
+  # Vacía = sin webhook; el pago se verifica al volver a la página de resultado.
+  public-url: ${SPORTPASS_PUBLIC_URL:}
+  # Minutos que se guarda una reserva sin pagar antes de liberar el lugar
+  reserva-minutos: 20

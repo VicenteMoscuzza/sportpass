@@ -5,6 +5,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Data
 @Entity
@@ -38,6 +39,16 @@ public class Compra {
     }
 
     public enum Estado {
-        PENDIENTE, APROBADA, RECHAZADA
+        /** Reserva creada, esperando el pago en Mercado Pago. Ocupa lugar. */
+        PENDIENTE,
+        /** Pago verificado contra la API de Mercado Pago. */
+        APROBADA,
+        /** Pago rechazado o cancelado. El lugar se liberó. */
+        RECHAZADA,
+        /** No se pagó a tiempo. El lugar se liberó. */
+        EXPIRADA
     }
+
+    /** Estados en los que las entradas de la compra ocupan su lugar. */
+    public static final Set<Estado> ESTADOS_QUE_OCUPAN = Set.of(Estado.PENDIENTE, Estado.APROBADA);
 }

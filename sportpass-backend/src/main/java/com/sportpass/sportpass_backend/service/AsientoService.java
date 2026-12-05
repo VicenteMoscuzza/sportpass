@@ -1,6 +1,7 @@
 package com.sportpass.sportpass_backend.service;
 
 import com.sportpass.sportpass_backend.dto.EventoDTO;
+import com.sportpass.sportpass_backend.model.Compra;
 import com.sportpass.sportpass_backend.repository.AsientoRepository;
 import com.sportpass.sportpass_backend.repository.EntradaRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,8 @@ public class AsientoService {
                     dto.setFila(asiento.getFila());
                     dto.setNumero(asiento.getNumero());
                     dto.setOcupado(entradaRepository
-                            .existsByAsientoIdAndEventoZonaEventoId(asiento.getId(), eventoId));
+                            .existsByAsientoIdAndEventoZonaEventoIdAndCompraEstadoIn(
+                                    asiento.getId(), eventoId, Compra.ESTADOS_QUE_OCUPAN));
                     return dto;
                 })
                 .toList();

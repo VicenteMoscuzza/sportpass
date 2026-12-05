@@ -7,13 +7,6 @@ import java.util.List;
 public class CompraDTO {
 
     @Data
-    public static class CompraRequest {
-        private Long eventoZonaId;
-        private Long asientoId; // null si es entrada general
-        private Integer cantidad;
-    }
-
-    @Data
     public static class CompraResponse {
         private Long id;
         private String estado;
@@ -33,7 +26,7 @@ public class CompraDTO {
     @Data
     public static class PagoRequest {
         private Long eventoZonaId;
-        private Long asientoId;
+        private Long asientoId; // null si es entrada general
         private Integer cantidad;
     }
 

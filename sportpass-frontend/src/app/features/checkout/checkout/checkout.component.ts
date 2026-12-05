@@ -60,9 +60,11 @@ export class CheckoutComponent implements OnInit {
       next: (res) => {
         window.location.href = res.checkoutUrl;
       },
-      error: () => {
+      error: (err) => {
         this.procesando = false;
-        alert('Error al iniciar el pago');
+        alert(err?.status === 409
+          ? 'Ya no hay disponibilidad para esa zona o asiento. Elegí otro.'
+          : 'Error al iniciar el pago');
       }
     });
   }

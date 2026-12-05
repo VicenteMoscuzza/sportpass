@@ -18,7 +18,7 @@ export interface EntradaInfo {
 
 export interface CompraResponse {
   id: number;
-  estado: string;
+  estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'EXPIRADA';
   total: number;
   entradas: EntradaInfo[];
 }
@@ -29,13 +29,15 @@ export class CompraService {
 
   constructor(private http: HttpClient) {}
 
-  crearCompra(request: CompraRequest): Observable<CompraResponse> {
-    return this.http.post<CompraResponse>(this.apiUrl, request);
-  }
-
   iniciarPago(request: CompraRequest): Observable<{ checkoutUrl: string, preferenceId: string }> {
     return this.http.post<{ checkoutUrl: string, preferenceId: string }>(
       `${this.apiUrl}/iniciar-pago`, request
     );
+  }
+
+  /** Estado de una compra propia. Con paymentId el backend verifica ese pago con Mercado Pago. */
+  verificarCompra(compraId: number, paymentId: string | null): Observable<CompraResponse> {
+    const params: Record<string, string> = paymentId ? { paymentId } : {};
+    return this.http.get<CompraResponse>(`${this.apiUrl}/${compraId}`, { params });
   }
 }

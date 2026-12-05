@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { CompraService } from '../../../core/services/compra.service';
+import { CompraService, CompraResponse } from '../../../core/services/compra.service';
 
 @Component({
   selector: 'app-resultado',
@@ -16,22 +16,36 @@ import { CompraService } from '../../../core/services/compra.service';
         </div>
       </nav>
       <div class="content">
-        <div *ngIf="status === 'success'" class="success">
+        <div *ngIf="estado === 'CARGANDO'" class="pending">
+          <div class="icon">⏳</div>
+          <h1>Verificando tu pago...</h1>
+          <p>Estamos confirmando el pago con Mercado Pago.</p>
+        </div>
+        <div *ngIf="estado === 'APROBADA'" class="success">
           <div class="icon">✓</div>
           <h1>¡Pago aprobado!</h1>
           <p>Tu compra fue procesada correctamente.</p>
+          <ul class="entradas" *ngIf="compra?.entradas?.length">
+            <li *ngFor="let e of compra!.entradas">
+              <strong>{{ e.zonaNombre }}</strong>
+              <span *ngIf="e.fila !== 'GENERAL'"> · Fila {{ e.fila }} · Asiento {{ e.numero }}</span>
+              <small>Código: {{ e.codigoQr }}</small>
+            </li>
+          </ul>
           <button (click)="irInicio()">Volver al inicio</button>
         </div>
-        <div *ngIf="status === 'failure'" class="failure">
+        <div *ngIf="estado === 'RECHAZADA' || estado === 'EXPIRADA' || estado === 'ERROR'" class="failure">
           <div class="icon">✕</div>
-          <h1>Pago rechazado</h1>
-          <p>Hubo un problema con tu pago. Podés intentarlo de nuevo.</p>
+          <h1>{{ estado === 'EXPIRADA' ? 'La reserva venció' : 'Pago no aprobado' }}</h1>
+          <p>{{ estado === 'ERROR'
+                ? 'No pudimos verificar tu compra.'
+                : 'No se realizó ningún cobro. Podés intentarlo de nuevo.' }}</p>
           <button (click)="irInicio()">Volver al inicio</button>
         </div>
-        <div *ngIf="status === 'pending'" class="pending">
+        <div *ngIf="estado === 'PENDIENTE'" class="pending">
           <div class="icon">⏳</div>
           <h1>Pago pendiente</h1>
-          <p>Tu pago está siendo procesado.</p>
+          <p>Tu pago está siendo procesado. Te avisamos cuando se acredite.</p>
           <button (click)="irInicio()">Volver al inicio</button>
         </div>
       </div>
@@ -52,15 +66,58 @@ import { CompraService } from '../../../core/services/compra.service';
     p { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
     button { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 12px 28px; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: border-color 0.2s; }
     button:hover { border-color: var(--accent); }
+    .entradas { list-style: none; padding: 0; margin: 0 0 32px; text-align: left; }
+    .entradas li { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; font-size: 14px; }
+    .entradas small { display: block; color: var(--text-muted); margin-top: 4px; font-family: 'DM Mono', monospace; word-break: break-all; }
   `]
 })
-export class ResultadoComponent implements OnInit {
-  status = '';
+export class ResultadoComponent implements OnInit, OnDestroy {
+  /** El estado sale SIEMPRE del backend (que lo verifica con Mercado Pago), nunca de la URL. */
+  estado: 'CARGANDO' | 'ERROR' | CompraResponse['estado'] = 'CARGANDO';
+  compra: CompraResponse | null = null;
 
-  constructor(private route: ActivatedRoute, private router: Router) {}
+  private compraId: number | null = null;
+  private paymentId: string | null = null;
+  private intentos = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private compraService: CompraService
+  ) {}
 
   ngOnInit(): void {
-    this.status = this.route.snapshot.queryParams['status'] || 'failure';
+    // Mercado Pago agrega estos parámetros al volver.
+    const params = this.route.snapshot.queryParams;
+    const ref = Number(params['external_reference']);
+    const pago = params['payment_id'] || params['collection_id'];
+    this.compraId = Number.isInteger(ref) && ref > 0 ? ref : null;
+    this.paymentId = pago && pago !== 'null' ? String(pago) : null;
+
+    if (!this.compraId) {
+      this.estado = 'ERROR';
+      return;
+    }
+    this.verificar();
+  }
+
+  ngOnDestroy(): void {
+    if (this.timer) clearTimeout(this.timer);
+  }
+
+  private verificar(): void {
+    this.compraService.verificarCompra(this.compraId!, this.paymentId).subscribe({
+      next: (compra) => {
+        this.compra = compra;
+        this.estado = compra.estado;
+        // Si sigue pendiente pero hubo un pago, reintentamos unos segundos (puede tardar en acreditarse).
+        if (compra.estado === 'PENDIENTE' && this.paymentId && this.intentos++ < 5) {
+          this.timer = setTimeout(() => this.verificar(), 3000);
+        }
+      },
+      error: () => (this.estado = 'ERROR')
+    });
   }
 
   irInicio(): void { this.router.navigate(['/']); }

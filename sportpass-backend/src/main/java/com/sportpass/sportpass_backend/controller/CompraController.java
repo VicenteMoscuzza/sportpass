@@ -1,40 +1,39 @@
 package com.sportpass.sportpass_backend.controller;
 
 import com.sportpass.sportpass_backend.dto.CompraDTO;
-import com.sportpass.sportpass_backend.service.CompraService;
+import com.sportpass.sportpass_backend.service.PagoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.sportpass.sportpass_backend.service.PagoService;
 
+/**
+ * Compras del usuario logueado. No hay ningún endpoint que cree una compra aprobada:
+ * solo se aprueba cuando Mercado Pago confirma el pago (ver PagoService).
+ */
 @RestController
 @RequestMapping("/api/compras")
 @RequiredArgsConstructor
 public class CompraController {
 
-    private final CompraService compraService;
     private final PagoService pagoService;
 
-    @PostMapping
-    public ResponseEntity<CompraDTO.CompraResponse> crearCompra(
-            @RequestBody CompraDTO.CompraRequest request) {
-        return ResponseEntity.ok(compraService.crearCompra(request));
-    }
-
+    /** Reserva el lugar y devuelve la URL de pago de Mercado Pago. */
     @PostMapping("/iniciar-pago")
     public ResponseEntity<CompraDTO.PagoResponse> iniciarPago(
-            @RequestBody CompraDTO.PagoRequest request) {
-        return ResponseEntity.ok(pagoService.crearPreferencia(request));
+            @RequestBody CompraDTO.PagoRequest request, Authentication auth) {
+        return ResponseEntity.ok(pagoService.iniciarPago(request, auth.getName()));
     }
 
-    @GetMapping("/confirmar")
-    public ResponseEntity<CompraDTO.CompraResponse> confirmarPago(
-            @RequestParam String externalReference) {
-        String[] partes = externalReference.split("\\|");
-        CompraDTO.CompraRequest compraRequest = new CompraDTO.CompraRequest();
-        compraRequest.setEventoZonaId(Long.parseLong(partes[0]));
-        compraRequest.setAsientoId(partes[1].equals("null") ? null : Long.parseLong(partes[1]));
-        compraRequest.setCantidad(Integer.parseInt(partes[2]));
-        return ResponseEntity.ok(compraService.crearCompra(compraRequest));
+    /**
+     * Estado de una compra propia. Si viene paymentId (lo agrega Mercado Pago al volver),
+     * se consulta ese pago a la API de Mercado Pago antes de responder.
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<CompraDTO.CompraResponse> verificar(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long paymentId,
+            Authentication auth) {
+        return ResponseEntity.ok(pagoService.verificarPago(id, paymentId, auth.getName()));
     }
 }

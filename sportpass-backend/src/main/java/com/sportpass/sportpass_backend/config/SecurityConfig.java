@@ -4,7 +4,9 @@ import com.sportpass.sportpass_backend.security.JwtFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -20,6 +22,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -33,10 +36,15 @@ public class SecurityConfig {
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/eventos/**").permitAll()
-                .requestMatchers("/api/compras/confirmar").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Página de error interna de Spring: sin esto todo 400/404/409 llegaba como 403.
+                .requestMatchers("/error").permitAll()
+                .requestMatchers("/api/auth/**").permitAll()
+                // Lectura pública de eventos: solo GET. Las escrituras van por /api/admin.
+                .requestMatchers(HttpMethod.GET, "/api/eventos/**").permitAll()
+                // Mercado Pago avisa los pagos acá; no confiamos en el contenido,
+                // el backend consulta el pago a la API de Mercado Pago.
+                .requestMatchers(HttpMethod.POST, "/api/pagos/webhook").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 

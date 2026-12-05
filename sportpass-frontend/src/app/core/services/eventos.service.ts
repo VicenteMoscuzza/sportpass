@@ -71,6 +71,7 @@ export interface EventoUpdateRequest {
 @Injectable({ providedIn: 'root' })
 export class EventosService {
   private apiUrl = '/api/eventos';
+  private adminUrl = '/api/admin';
 
   constructor(private http: HttpClient) {}
 
@@ -88,23 +89,23 @@ export class EventosService {
 
   // Admin
   getEstadios(): Observable<Estadio[]> {
-    return this.http.get<Estadio[]>(`${this.apiUrl}/admin/estadios`);
+    return this.http.get<Estadio[]>(`${this.adminUrl}/estadios`);
   }
 
   getZonasPorEstadio(estadioId: number): Observable<Zona[]> {
-    return this.http.get<Zona[]>(`${this.apiUrl}/admin/estadios/${estadioId}/zonas`);
+    return this.http.get<Zona[]>(`${this.adminUrl}/estadios/${estadioId}/zonas`);
   }
 
   crearEvento(request: EventoCreateRequest): Observable<EventoDetalle> {
-    return this.http.post<EventoDetalle>(`${this.apiUrl}/admin/eventos`, request);
+    return this.http.post<EventoDetalle>(`${this.adminUrl}/eventos`, request);
   }
 
   actualizarEvento(id: number, request: EventoUpdateRequest): Observable<EventoDetalle> {
-    return this.http.put<EventoDetalle>(`${this.apiUrl}/admin/eventos/${id}`, request);
+    return this.http.put<EventoDetalle>(`${this.adminUrl}/eventos/${id}`, request);
   }
 
   eliminarEvento(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/admin/eventos/${id}`);
+    return this.http.delete<void>(`${this.adminUrl}/eventos/${id}`);
   }
 }
 

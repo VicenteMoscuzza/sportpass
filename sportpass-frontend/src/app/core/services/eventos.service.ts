@@ -17,6 +17,9 @@ export interface Evento {
 
 export type EstadoEvento = 'ACTIVO' | 'CANCELADO' | 'POSTERGADO' | 'FINALIZADO';
 
+/** Dónde está la zona en el estadio (cancha vertical: arcos al norte y al sur). */
+export type UbicacionZona = 'NORTE' | 'SUR' | 'CABECERAS' | 'OESTE' | 'ESTE' | 'PALCOS';
+
 export interface ZonaInfo {
   id: number;
   zonaId: number;
@@ -24,6 +27,7 @@ export interface ZonaInfo {
   precio: number;
   capacidadDisponible: number;
   esGeneral: boolean;
+  ubicacion: UbicacionZona | null;
 }
 
 export interface EventoDetalle {

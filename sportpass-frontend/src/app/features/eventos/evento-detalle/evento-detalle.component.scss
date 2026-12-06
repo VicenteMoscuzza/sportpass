@@ -220,8 +220,19 @@
   gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--border);
+  scroll-margin-top: 96px;
+  transition: background 0.3s;
 
   &:last-of-type { border-bottom: none; }
+
+  // Palco tocado en el mapa o del asiento elegido
+  &.enfocado {
+    background: var(--accent-dim);
+    border-radius: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+    .palco-label { color: var(--accent); }
+  }
 }
 
 .palco-label {
@@ -311,6 +322,26 @@
   cursor: pointer;
   transition: opacity 0.2s;
   &:hover { opacity: 0.88; }
+}
+
+// Mapa a la izquierda (fijo al hacer scroll) y selección a la derecha
+.compra-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.mapa-col {
+  position: sticky;
+  top: 88px;
+}
+
+.seleccion-col { min-width: 0; }
+
+@media (max-width: 900px) {
+  .compra-grid { grid-template-columns: 1fr; gap: 32px; }
+  .mapa-col { position: static; max-width: 420px; width: 100%; margin: 0 auto; }
 }
 
 @media (max-width: 600px) {

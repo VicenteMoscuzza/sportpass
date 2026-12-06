@@ -1,0 +1,142 @@
+:host { display: block; }
+
+.mapa {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  user-select: none;
+}
+
+// Tribunas
+.zona {
+  cursor: pointer;
+  outline: none;
+
+  polygon, > rect {
+    fill: #1c1c1c;
+    stroke: #2e2e2e;
+    stroke-width: 1.5;
+    transition: fill 0.15s, stroke 0.15s;
+  }
+
+  &:hover polygon, &:hover > rect,
+  &:focus-visible polygon, &:focus-visible > rect {
+    fill: #242424;
+    stroke: var(--accent);
+  }
+
+  &.seleccionada {
+    polygon, > rect {
+      fill: rgba(232, 255, 71, 0.18);
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+    .zona-nombre, .zona-precio { fill: var(--accent); }
+  }
+
+  &.agotada {
+    cursor: not-allowed;
+    polygon, > rect { fill: #121212; stroke: #1e1e1e; }
+    .zona-nombre, .zona-precio { fill: #444; }
+  }
+}
+
+.zona-nombre {
+  fill: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.zona-precio {
+  fill: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.sin-venta {
+  fill: #121212;
+  stroke: #1a1a1a;
+  stroke-dasharray: 3 3;
+}
+
+// Palcos uno por uno
+.palco {
+  cursor: pointer;
+
+  rect {
+    fill: #262626;
+    stroke: none;
+    transition: fill 0.15s;
+  }
+
+  &:hover rect { fill: #333; }
+  &.lleno rect { fill: #1a1212; }
+  &.elegido rect { fill: rgba(232, 255, 71, 0.35); }
+}
+
+.asiento {
+  fill: #9a9a9a;
+  pointer-events: none;
+
+  &.ocupado { fill: #4a2a2a; }
+  &.elegido { fill: var(--accent); }
+}
+
+// Cancha
+.cancha {
+  pointer-events: none;
+
+  rect, line, circle {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.18);
+    stroke-width: 1;
+  }
+
+  > rect:first-child { fill: #0f1a10; }
+  .punto { fill: rgba(255, 255, 255, 0.3); }
+  .arco { fill: rgba(255, 255, 255, 0.25); stroke: none; }
+}
+
+.cardinal {
+  fill: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+// Texto de ubicación
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  min-height: 52px;
+}
+
+.caption-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.caption-zona { font-size: 15px; }
+
+.caption-detalle {
+  font-size: 13px;
+  color: var(--text-muted);
+}

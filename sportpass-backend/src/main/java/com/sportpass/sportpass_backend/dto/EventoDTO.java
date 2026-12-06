@@ -39,6 +39,8 @@ public class EventoDTO {
             private Double precio;
             private Integer capacidadDisponible;
             private Boolean esGeneral;
+            /** NORTE, SUR, CABECERAS, OESTE, ESTE o PALCOS; null si la zona no tiene lugar en el mapa. */
+            private String ubicacion;
         }
     }
 

@@ -3,11 +3,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EventosService, EventoDetalle, ZonaInfo, AsientoInfo } from '../../../core/services/eventos.service';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
+import { EstadioMapaComponent, PalcoMapa } from '../estadio-mapa/estadio-mapa.component';
 
 @Component({
   selector: 'app-evento-detalle',
   standalone: true,
-  imports: [CommonModule, NavbarComponent],
+  imports: [CommonModule, NavbarComponent, EstadioMapaComponent],
   templateUrl: './evento-detalle.component.html',
   styleUrls: ['./evento-detalle.component.scss']
 })
@@ -19,6 +20,10 @@ export class EventoDetalleComponent implements OnInit {
   asientoSeleccionado: AsientoInfo | null = null;
   cantidadGeneral = 1;
   loadingAsientos = false;
+  /** Palcos agrupados para la lista y el mapa (se calcula una vez al cargar los asientos). */
+  palcos: PalcoMapa[] = [];
+  /** Palco tocado en el mapa: se resalta en la lista. */
+  palcoEnfocado: string | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -35,6 +40,9 @@ export class EventoDetalleComponent implements OnInit {
   }
 
   seleccionarZona(zona: ZonaInfo): void {
+    this.palcos = [];
+    this.palcoEnfocado = null;
+
     if (this.zonaSeleccionada?.id === zona.id) {
       this.zonaSeleccionada = null;
       this.asientos = [];
@@ -43,6 +51,7 @@ export class EventoDetalleComponent implements OnInit {
     }
 
     this.zonaSeleccionada = zona;
+    this.asientos = [];
     this.asientoSeleccionado = null;
     this.cantidadGeneral = 1;
 
@@ -51,8 +60,10 @@ export class EventoDetalleComponent implements OnInit {
       this.eventosService.getAsientosPorZona(this.evento!.id, zona.zonaId).subscribe({
         next: (asientos) => {
           this.asientos = asientos;
+          this.palcos = this.agruparPorPalco(asientos);
           this.loadingAsientos = false;
-        }
+        },
+        error: () => { this.loadingAsientos = false; }
       });
     }
   }
@@ -60,6 +71,13 @@ export class EventoDetalleComponent implements OnInit {
   seleccionarAsiento(asiento: AsientoInfo): void {
     if (asiento.ocupado) return;
     this.asientoSeleccionado = asiento;
+    this.palcoEnfocado = asiento.fila;
+  }
+
+  /** Desde el mapa: lleva la lista de asientos hasta ese palco. */
+  enfocarPalco(palco: string): void {
+    this.palcoEnfocado = palco;
+    document.getElementById('palco-' + palco)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   incrementar(): void {
@@ -92,13 +110,16 @@ export class EventoDetalleComponent implements OnInit {
     this.router.navigate(['/checkout'], { queryParams: params });
   }
 
-  agruparPorPalco(asientos: AsientoInfo[]): { palco: string, asientos: AsientoInfo[] }[] {
+  agruparPorPalco(asientos: AsientoInfo[]): PalcoMapa[] {
     const grupos: { [key: string]: AsientoInfo[] } = {};
     asientos.forEach(a => {
       if (!grupos[a.fila]) grupos[a.fila] = [];
       grupos[a.fila].push(a);
     });
-    return Object.entries(grupos).map(([palco, asientos]) => ({ palco, asientos }));
+    // Orden natural: P2 antes que P10.
+    return Object.entries(grupos)
+      .map(([palco, asientos]) => ({ palco, asientos: [...asientos].sort((a, b) => a.numero - b.numero) }))
+      .sort((a, b) => a.palco.localeCompare(b.palco, undefined, { numeric: true }));
   }
 
   formatFecha(fecha: string): string {

@@ -90,6 +90,8 @@ public class EventoService {
                     zona.setZonaNombre(ez.getZona().getNombre());
                     zona.setPrecio(ez.getPrecio().doubleValue());
                     zona.setCapacidadDisponible(ez.getCapacidadDisponible());
+                    Zona.Ubicacion ubicacion = ez.getZona().getUbicacion();
+                    zona.setUbicacion(ubicacion == null ? null : ubicacion.name());
                     zona.setEsGeneral(!ez.getZona().getNombre().toLowerCase().contains("vip") &&
                                     !ez.getZona().getNombre().toLowerCase().contains("palco"));
                     return zona;

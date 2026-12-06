@@ -1,0 +1,102 @@
+@if (hayMapa()) {
+  <figure class="mapa">
+    <svg viewBox="0 0 480 600" role="group" aria-label="Mapa del estadio. Tocá una zona para elegirla.">
+
+      <!-- Tribunas -->
+      @for (s of sectoresDibujo(); track s.sector) {
+        @if (s.zona; as zona) {
+          <g class="zona"
+             [class.seleccionada]="esSeleccionada(zona)"
+             [class.agotada]="agotada(zona)"
+             role="button"
+             [attr.tabindex]="agotada(zona) ? -1 : 0"
+             [attr.aria-pressed]="esSeleccionada(zona)"
+             [attr.aria-label]="zona.zonaNombre + ', ' + formatPrecio(zona.precio) + (agotada(zona) ? ', agotado' : '')"
+             (click)="clickZona(zona)"
+             (keydown)="teclaZona($event, zona)">
+            <polygon [attr.points]="s.puntos" />
+            <g [attr.transform]="'translate(' + s.labelX + ' ' + s.labelY + ') rotate(' + s.rotacion + ')'">
+              <text class="zona-nombre" text-anchor="middle" y="-2">{{ zona.zonaNombre }}</text>
+              <text class="zona-precio" text-anchor="middle" y="14">
+                {{ agotada(zona) ? 'Agotado' : formatPrecio(zona.precio) }}
+              </text>
+            </g>
+          </g>
+        } @else {
+          <polygon class="sin-venta" [attr.points]="s.puntos" />
+        }
+      }
+
+      <!-- Palcos VIP -->
+      @if (zonaPalcos(); as palcos) {
+        <g class="zona palcos"
+           [class.seleccionada]="esSeleccionada(palcos)"
+           [class.agotada]="agotada(palcos)"
+           role="button"
+           [attr.tabindex]="agotada(palcos) ? -1 : 0"
+           [attr.aria-pressed]="esSeleccionada(palcos)"
+           [attr.aria-label]="palcos.zonaNombre + ', ' + formatPrecio(palcos.precio)"
+           (click)="clickZona(palcos)"
+           (keydown)="teclaZona($event, palcos)">
+          <rect [attr.x]="franjaPalcos.x" [attr.y]="franjaPalcos.y"
+                [attr.width]="franjaPalcos.ancho" [attr.height]="franjaPalcos.alto" rx="4" />
+
+          @if (celdasPalco().length) {
+            @for (c of celdasPalco(); track c.palco) {
+              <g class="palco"
+                 [class.lleno]="c.libres === 0"
+                 [class.elegido]="palcoSeleccionado() === c.palco"
+                 (click)="clickPalco(c, $event)">
+                <title>Palco {{ c.palco }} · {{ c.libres }} libres</title>
+                <rect [attr.x]="franjaPalcos.x + 2" [attr.y]="c.y"
+                      [attr.width]="franjaPalcos.ancho - 4" [attr.height]="c.alto" rx="2" />
+                @for (a of c.asientos; track a.id) {
+                  <circle class="asiento"
+                          [class.ocupado]="a.ocupado"
+                          [class.elegido]="a.id === asientoSeleccionadoId()"
+                          [attr.cx]="a.x" [attr.cy]="c.y + c.alto / 2"
+                          [attr.r]="a.id === asientoSeleccionadoId() ? 3.2 : 2" />
+                }
+              </g>
+            }
+          } @else {
+            <g [attr.transform]="'translate(' + (franjaPalcos.x + franjaPalcos.ancho / 2) + ' 300) rotate(-90)'">
+              <text class="zona-nombre" text-anchor="middle" y="-1">{{ palcos.zonaNombre }}</text>
+              <text class="zona-precio" text-anchor="middle" y="13">{{ formatPrecio(palcos.precio) }}</text>
+            </g>
+          }
+        </g>
+      }
+
+      <!-- Cancha -->
+      <g class="cancha" aria-hidden="true">
+        <rect [attr.x]="cancha.x" [attr.y]="cancha.y" [attr.width]="cancha.ancho" [attr.height]="cancha.alto" rx="2" />
+        <line [attr.x1]="cancha.x" y1="300" [attr.x2]="cancha.x + cancha.ancho" y2="300" />
+        <circle cx="240" cy="300" r="24" />
+        <circle class="punto" cx="240" cy="300" r="2" />
+        <!-- Áreas -->
+        <rect x="196" [attr.y]="cancha.y" width="88" height="40" />
+        <rect x="220" [attr.y]="cancha.y" width="40" height="14" />
+        <rect x="196" [attr.y]="cancha.y + cancha.alto - 40" width="88" height="40" />
+        <rect x="220" [attr.y]="cancha.y + cancha.alto - 14" width="40" height="14" />
+        <!-- Arcos -->
+        <rect class="arco" x="228" [attr.y]="cancha.y - 5" width="24" height="5" />
+        <rect class="arco" x="228" [attr.y]="cancha.y + cancha.alto" width="24" height="5" />
+      </g>
+
+      <!-- Puntos cardinales -->
+      <text class="cardinal" x="240" y="40" text-anchor="middle">N</text>
+      <text class="cardinal" x="240" y="572" text-anchor="middle">S</text>
+    </svg>
+
+    <figcaption class="caption">
+      @if (descripcion(); as d) {
+        <span class="caption-label">Tu ubicación</span>
+        <span class="caption-zona">{{ d.zona }}</span>
+        <span class="caption-detalle">{{ d.detalle }}</span>
+      } @else {
+        <span class="caption-detalle">Tocá una zona del estadio para ver dónde quedarías.</span>
+      }
+    </figcaption>
+  </figure>
+}

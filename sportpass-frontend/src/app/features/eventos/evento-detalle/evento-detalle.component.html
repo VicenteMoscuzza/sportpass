@@ -1,12 +1,8 @@
 <div class="layout">
 
-  <nav class="navbar">
-    <div class="nav-brand">
-      <span class="brand-icon">⬡</span>
-      <span class="brand-name">SportPass</span>
-    </div>
+  <app-navbar>
     <button class="btn-back" (click)="volver()">← Volver</button>
-  </nav>
+  </app-navbar>
 
   <div class="loading-wrap" *ngIf="loading">
     <div class="spinner"></div>

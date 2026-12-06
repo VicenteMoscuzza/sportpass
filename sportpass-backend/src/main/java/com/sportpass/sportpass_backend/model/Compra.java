@@ -30,6 +30,9 @@ public class Compra {
 
     private String mercadoPagoId;
 
+    /** Link de pago de Mercado Pago, para retomar el pago mientras la compra está PENDIENTE. */
+    private String checkoutUrl;
+
     @OneToMany(mappedBy = "compra", cascade = CascadeType.ALL)
     private List<Entrada> entradas;
 

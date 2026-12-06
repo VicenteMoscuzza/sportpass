@@ -1,31 +1,26 @@
 import { Component, OnInit } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../../core/services/auth.service';
 import { EventosService, Evento } from '../../../core/services/eventos.service';
+import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, NavbarComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss']
 })
 export class HomeComponent implements OnInit {
-  nombre = '';
-  esAdmin = false;
   eventosPorFecha: { fecha: string, eventos: Evento[] }[] = [];
   loading = true;
 
   constructor(
-    private authService: AuthService,
     private eventosService: EventosService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.nombre = this.authService.getNombre();
-    this.esAdmin = this.authService.isAdmin();
     this.cargarEventos();
   }
 
@@ -72,12 +67,6 @@ export class HomeComponent implements OnInit {
     }).format(precio);
   }
 
-  logout(): void {
-    this.authService.logout().subscribe({
-      next: () => this.router.navigate(['/auth/login'])
-    });
-  }
-  
   verEvento(id: number): void {
     this.router.navigate(['/eventos', id]);
   }

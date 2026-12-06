@@ -14,6 +14,10 @@ import java.util.Optional;
 public interface CompraRepository extends JpaRepository<Compra, Long> {
     List<Compra> findByUsuarioId(Long usuarioId);
 
+    List<Compra> findByUsuarioEmailOrderByFechaDesc(String email);
+
+    long countByUsuarioIdAndEstado(Long usuarioId, Compra.Estado estado);
+
     List<Compra> findByEstadoAndFechaBefore(Compra.Estado estado, LocalDateTime fecha);
 
     /** Bloquea la compra para que el webhook y la verificación no la procesen a la vez. */

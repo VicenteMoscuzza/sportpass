@@ -1,0 +1,162 @@
+<div class="layout">
+
+  <app-navbar></app-navbar>
+
+  <div class="hero">
+    <p class="hero-label">Tu cuenta</p>
+    <h1 class="hero-title">Mis entradas</h1>
+  </div>
+
+  <div class="content">
+
+    @if (loading()) {
+      <div class="loading-wrap"><div class="spinner"></div></div>
+    } @else if (error()) {
+      <div class="empty">
+        <p>No pudimos cargar tus entradas. Probá de nuevo en un rato.</p>
+      </div>
+    } @else if (vacio()) {
+      <div class="empty">
+        <p>Todavía no compraste entradas.</p>
+        <a class="btn-primary" routerLink="/">Ver próximos eventos</a>
+      </div>
+    } @else {
+
+      <!-- Pendientes de pago: requieren acción, van primero -->
+      @if (pendientes().length) {
+        <section class="seccion">
+          <h2 class="seccion-titulo">Pendientes de pago <span class="contador">{{ pendientes().length }}</span></h2>
+          @for (c of pendientes(); track c.id) {
+            <article class="ticket ticket--pendiente">
+              <div class="ticket-main">
+                <span class="tag tag--pendiente">Pago pendiente</span>
+                <h3 class="evento-nombre">{{ c.eventoNombre }}</h3>
+                <p class="evento-meta">
+                  {{ formatFecha(c.eventoFecha) }} · {{ formatHora(c.eventoFecha) }}hs · {{ c.estadioNombre }}
+                </p>
+                <p class="evento-meta">{{ c.zonaNombre }} · {{ c.cantidad }} {{ c.cantidad === 1 ? 'entrada' : 'entradas' }} · {{ formatPrecio(c.total) }}</p>
+                <p class="aviso">
+                  @if (c.checkoutUrl) {
+                    Tenés hasta las {{ formatHora(c.pagoVence!) }}hs para terminar el pago. Después el lugar se libera.
+                  } @else if (reservaVencida(c)) {
+                    El tiempo para pagar terminó. Si no se registra un pago, el lugar se libera en breve.
+                  } @else {
+                    El link de pago ya venció. Si pagaste, verificalo; si no, el lugar se libera a las
+                    {{ formatHora(c.reservaVence!) }}hs y podés volver a comprar.
+                  }
+                </p>
+              </div>
+              <div class="ticket-side">
+                @if (c.checkoutUrl) {
+                  <button class="btn-primary" (click)="continuarPago(c)">Continuar pago</button>
+                }
+                <button class="btn-outline" (click)="verificarPago(c)">Ya pagué, verificar</button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+
+      <!-- Próximas: las entradas válidas -->
+      <section class="seccion">
+        <h2 class="seccion-titulo">Próximos eventos <span class="contador">{{ proximas().length }}</span></h2>
+        @for (c of proximas(); track c.id) {
+          <article class="ticket ticket--activa">
+            <div class="ticket-main">
+              @if (c.eventoEstado === 'CANCELADO') {
+                <span class="tag tag--error">Evento cancelado</span>
+              } @else if (c.eventoEstado === 'POSTERGADO') {
+                <span class="tag tag--pendiente">Evento postergado</span>
+              } @else {
+                <span class="tag tag--ok">Confirmada</span>
+              }
+              <h3 class="evento-nombre">
+                <a [routerLink]="['/eventos', c.eventoId]">{{ c.eventoNombre }}</a>
+              </h3>
+              <p class="evento-meta">
+                {{ formatFecha(c.eventoFecha) }} · {{ formatHora(c.eventoFecha) }}hs · {{ c.estadioNombre }}
+              </p>
+
+              <ul class="entradas">
+                @for (e of c.entradas; track e.id) {
+                  <li class="entrada">
+                    <app-qr-code [value]="e.codigoQr" [size]="128"
+                                 [alt]="'Código QR de la entrada ' + e.id" />
+                    <div class="entrada-info">
+                      <div class="entrada-lugar">
+                        <strong>{{ e.zonaNombre }}</strong>
+                        @if (esGeneral(e.fila)) {
+                          <span>Entrada general</span>
+                        } @else {
+                          <span>Fila {{ e.fila }} · Asiento {{ e.numero }}</span>
+                        }
+                      </div>
+                      <p class="entrada-ayuda">Mostrá este QR en el ingreso al estadio.</p>
+                      <code class="entrada-codigo" title="Código de acceso">{{ e.codigoQr }}</code>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div class="ticket-side">
+              <span class="ticket-total">{{ formatPrecio(c.total) }}</span>
+              <span class="ticket-compra">Compra #{{ c.id }} · {{ formatFechaCorta(c.fecha) }}</span>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty empty--inline">
+            <p>No tenés entradas para próximos eventos.</p>
+            <a class="btn-outline" routerLink="/">Ver próximos eventos</a>
+          </div>
+        }
+      </section>
+
+      <!-- Pasadas: eventos ya jugados -->
+      @if (pasadas().length) {
+        <section class="seccion">
+          <h2 class="seccion-titulo">Eventos pasados <span class="contador">{{ pasadas().length }}</span></h2>
+          @for (c of pasadas(); track c.id) {
+            <article class="ticket ticket--apagada">
+              <div class="ticket-main">
+                <h3 class="evento-nombre">{{ c.eventoNombre }}</h3>
+                <p class="evento-meta">
+                  {{ formatFecha(c.eventoFecha) }} · {{ c.estadioNombre }} · {{ c.zonaNombre }} ·
+                  {{ c.cantidad }} {{ c.cantidad === 1 ? 'entrada' : 'entradas' }}
+                </p>
+              </div>
+              <div class="ticket-side">
+                <span class="ticket-total">{{ formatPrecio(c.total) }}</span>
+              </div>
+            </article>
+          }
+        </section>
+      }
+
+      <!-- Historial: pagos rechazados y reservas vencidas, cerrado por defecto -->
+      @if (historial().length) {
+        <details class="seccion historial">
+          <summary class="seccion-titulo">
+            Pagos no completados <span class="contador">{{ historial().length }}</span>
+          </summary>
+          @for (c of historial(); track c.id) {
+            <article class="ticket ticket--apagada">
+              <div class="ticket-main">
+                <span class="tag" [class.tag--error]="c.estado === 'RECHAZADA'">
+                  {{ c.estado === 'RECHAZADA' ? 'Pago rechazado' : 'Reserva vencida' }}
+                </span>
+                <h3 class="evento-nombre">{{ c.eventoNombre }}</h3>
+                <p class="evento-meta">
+                  {{ c.zonaNombre }} · {{ c.cantidad }} {{ c.cantidad === 1 ? 'entrada' : 'entradas' }} ·
+                  intento del {{ formatFechaCorta(c.fecha) }}
+                </p>
+              </div>
+              <div class="ticket-side">
+                <span class="ticket-total tachado">{{ formatPrecio(c.total) }}</span>
+              </div>
+            </article>
+          }
+        </details>
+      }
+    }
+  </div>
+</div>

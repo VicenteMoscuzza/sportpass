@@ -23,6 +23,32 @@ public class CompraDTO {
         }
     }
 
+    /**
+     * Una compra del usuario logueado, para "Mis entradas" (GET /api/compras/mias).
+     * Las entradas (con su código) solo vienen si la compra está APROBADA.
+     */
+    @Data
+    public static class CompraUsuarioResumen {
+        private Long id;
+        private String estado;
+        private LocalDateTime fecha;
+        private Double total;
+        /** Solo para PENDIENTE: cuándo se libera el lugar si no se paga. */
+        private LocalDateTime reservaVence;
+        /** Solo para PENDIENTE con el link de pago todavía vigente: a dónde ir para terminar de pagar. */
+        private String checkoutUrl;
+        /** Hasta cuándo sirve checkoutUrl (vence antes que la reserva). */
+        private LocalDateTime pagoVence;
+        private Integer cantidad;
+        private Long eventoId;
+        private String eventoNombre;
+        private LocalDateTime eventoFecha;
+        private String eventoEstado;
+        private String estadioNombre;
+        private String zonaNombre;
+        private List<CompraResponse.EntradaInfo> entradas;
+    }
+
     @Data
     public static class PagoRequest {
         private Long eventoZonaId;

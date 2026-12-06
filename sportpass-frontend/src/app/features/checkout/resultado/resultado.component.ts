@@ -2,19 +2,16 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { CompraService, CompraResponse } from '../../../core/services/compra.service';
+import { NavbarComponent } from '../../../shared/navbar/navbar.component';
+import { QrCodeComponent } from '../../../shared/qr-code/qr-code.component';
 
 @Component({
   selector: 'app-resultado',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NavbarComponent, QrCodeComponent],
   template: `
     <div class="layout">
-      <nav class="navbar">
-        <div class="nav-brand">
-          <span class="brand-icon">⬡</span>
-          <span class="brand-name">SportPass</span>
-        </div>
-      </nav>
+      <app-navbar></app-navbar>
       <div class="content">
         <div *ngIf="estado === 'CARGANDO'" class="pending">
           <div class="icon">⏳</div>
@@ -27,12 +24,18 @@ import { CompraService, CompraResponse } from '../../../core/services/compra.ser
           <p>Tu compra fue procesada correctamente.</p>
           <ul class="entradas" *ngIf="compra?.entradas?.length">
             <li *ngFor="let e of compra!.entradas">
-              <strong>{{ e.zonaNombre }}</strong>
-              <span *ngIf="e.fila !== 'GENERAL'"> · Fila {{ e.fila }} · Asiento {{ e.numero }}</span>
-              <small>Código: {{ e.codigoQr }}</small>
+              <app-qr-code [value]="e.codigoQr" [size]="96" [alt]="'Código QR de la entrada ' + e.id" />
+              <div>
+                <strong>{{ e.zonaNombre }}</strong>
+                <span *ngIf="e.fila !== 'GENERAL'"> · Fila {{ e.fila }} · Asiento {{ e.numero }}</span>
+                <small>Código: {{ e.codigoQr }}</small>
+              </div>
             </li>
           </ul>
-          <button (click)="irInicio()">Volver al inicio</button>
+          <div class="acciones">
+            <button class="primary" (click)="irMisEntradas()">Ver mis entradas</button>
+            <button (click)="irInicio()">Volver al inicio</button>
+          </div>
         </div>
         <div *ngIf="estado === 'RECHAZADA' || estado === 'EXPIRADA' || estado === 'ERROR'" class="failure">
           <div class="icon">✕</div>
@@ -53,10 +56,6 @@ import { CompraService, CompraResponse } from '../../../core/services/compra.ser
   `,
   styles: [`
     .layout { min-height: 100vh; background: var(--bg); color: var(--text); }
-    .navbar { display: flex; align-items: center; padding: 20px 48px; border-bottom: 1px solid var(--border); }
-    .nav-brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon { font-size: 20px; color: var(--accent); }
-    .brand-name { font-family: 'DM Mono', monospace; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
     .content { max-width: 480px; margin: 0 auto; padding: 80px 48px; text-align: center; }
     .icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 24px; }
     .success .icon { background: var(--accent); color: #0a0a0a; }
@@ -66,8 +65,10 @@ import { CompraService, CompraResponse } from '../../../core/services/compra.ser
     p { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
     button { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 12px 28px; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: border-color 0.2s; }
     button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .acciones { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
     .entradas { list-style: none; padding: 0; margin: 0 0 32px; text-align: left; }
-    .entradas li { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; font-size: 14px; }
+    .entradas li { display: flex; align-items: center; gap: 16px; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; font-size: 14px; }
     .entradas small { display: block; color: var(--text-muted); margin-top: 4px; font-family: 'DM Mono', monospace; word-break: break-all; }
   `]
 })
@@ -111,6 +112,7 @@ export class ResultadoComponent implements OnInit, OnDestroy {
       next: (compra) => {
         this.compra = compra;
         this.estado = compra.estado;
+        if (compra.estado === 'APROBADA') this.compraService.refrescarEntradasProximas();
         // Si sigue pendiente pero hubo un pago, reintentamos unos segundos (puede tardar en acreditarse).
         if (compra.estado === 'PENDIENTE' && this.paymentId && this.intentos++ < 5) {
           this.timer = setTimeout(() => this.verificar(), 3000);
@@ -121,4 +123,5 @@ export class ResultadoComponent implements OnInit, OnDestroy {
   }
 
   irInicio(): void { this.router.navigate(['/']); }
+  irMisEntradas(): void { this.router.navigate(['/mis-entradas']); }
 }

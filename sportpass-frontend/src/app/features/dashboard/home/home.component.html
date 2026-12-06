@@ -1,17 +1,6 @@
 <div class="layout">
 
-  <!-- Navbar -->
-  <nav class="navbar">
-    <div class="nav-brand">
-      <span class="brand-icon">⬡</span>
-      <span class="brand-name">SportPass</span>
-    </div>
-    <div class="nav-right">
-      <a class="btn-admin" *ngIf="esAdmin" routerLink="/admin">Panel Admin</a>
-      <span class="nav-user">{{ nombre }}</span>
-      <button class="btn-logout" (click)="logout()">Salir</button>
-    </div>
-  </nav>
+  <app-navbar></app-navbar>
 
   <!-- Hero -->
   <div class="hero">

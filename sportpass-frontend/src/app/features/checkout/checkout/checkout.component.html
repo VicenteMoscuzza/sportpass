@@ -1,14 +1,8 @@
 <div class="layout">
 
-    <nav class="navbar">
-      <div class="nav-brand">
-        <span class="brand-icon">⬡</span>
-        <span class="brand-name">SportPass</span>
-      </div>
-      <button class="btn-back" (click)="irAInicio()" *ngIf="!compraRealizada">
-        ← Cancelar
-      </button>
-    </nav>
+    <app-navbar>
+      <button class="btn-back" (click)="irAInicio()" *ngIf="!compraRealizada">← Cancelar</button>
+    </app-navbar>
   
     <div class="loading-wrap" *ngIf="loading">
       <div class="spinner"></div>

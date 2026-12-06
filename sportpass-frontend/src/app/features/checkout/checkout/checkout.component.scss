@@ -4,32 +4,7 @@
     color: var(--text);
   }
   
-  .navbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 48px;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    background: var(--bg);
-    z-index: 10;
-  }
-  
-  .nav-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    .brand-icon { font-size: 20px; color: var(--accent); }
-    .brand-name {
-      font-family: 'DM Mono', monospace;
-      font-size: 14px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-  }
-  
-  .btn-back {
+.btn-back {
     background: none;
     border: 1px solid var(--border);
     color: var(--text-muted);
@@ -282,5 +257,4 @@
   
   @media (max-width: 600px) {
     .content { padding: 32px 20px 60px; }
-    .navbar { padding: 20px; }
   }

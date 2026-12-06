@@ -60,7 +60,7 @@ public class PagoService {
         Compra compra = compraService.reservar(request, emailUsuario);
         try {
             Preference preference = new PreferenceClient().create(armarPreferencia(compra));
-            compraService.guardarPreferencia(compra.getId(), preference.getId());
+            compraService.guardarPreferencia(compra.getId(), preference.getId(), preference.getInitPoint());
 
             CompraDTO.PagoResponse response = new CompraDTO.PagoResponse();
             // Con credenciales de un usuario de prueba, init_point abre el checkout de prueba
@@ -108,7 +108,14 @@ public class PagoService {
                 .backUrls(backUrls)
                 .externalReference(String.valueOf(compra.getId()))
                 .expires(true)
-                .expirationDateTo(ahora.plusMinutes(Math.max(reservaMinutos - 5, 1)));
+                .expirationDateTo(ahora.plusMinutes(CompraService.minutosLinkDePago(reservaMinutos)));
+
+        // Con el pago aprobado, Mercado Pago vuelve solo al sitio (sin que el usuario toque
+        // "Volver al sitio"). Mercado Pago solo lo acepta con una URL https pública; en
+        // localhost se deja el botón manual, porque si no rechaza la preferencia.
+        if (frontendUrl.startsWith("https://")) {
+            builder.autoReturn("approved");
+        }
 
         if (publicUrl != null && !publicUrl.isBlank()) {
             builder.notificationUrl(publicUrl.replaceAll("/+$", "") + "/api/pagos/webhook");

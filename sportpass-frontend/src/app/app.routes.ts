@@ -25,6 +25,11 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'mis-entradas',
+    loadChildren: () => import('./features/mis-entradas/mis-entradas-module').then(m => m.MisEntradasModule),
+    canActivate: [authGuard]
+  },
+  {
     path: 'admin',
     loadChildren: () => import('./features/admin/admin-module').then(m => m.AdminModule),
     canActivate: [authGuard, adminGuard]

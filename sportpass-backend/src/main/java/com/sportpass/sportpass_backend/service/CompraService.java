@@ -5,6 +5,7 @@ import com.sportpass.sportpass_backend.model.*;
 import com.sportpass.sportpass_backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,11 +34,22 @@ public class CompraService {
 
     public static final int MAX_ENTRADAS_POR_COMPRA = 10;
 
+    /**
+     * Minutos que dura el link de pago de Mercado Pago. Vence antes que la reserva,
+     * así no se puede pagar un lugar que ya se liberó.
+     */
+    public static int minutosLinkDePago(int reservaMinutos) {
+        return Math.max(reservaMinutos - 5, 1);
+    }
+
     private final CompraRepository compraRepository;
     private final EntradaRepository entradaRepository;
     private final EventoZonaRepository eventoZonaRepository;
     private final AsientoRepository asientoRepository;
     private final UsuarioRepository usuarioRepository;
+
+    @Value("${app.reserva-minutos}")
+    private int reservaMinutos;
 
     // ------------------------------------------------------------------ reserva
 
@@ -96,8 +108,11 @@ public class CompraService {
     }
 
     @Transactional
-    public void guardarPreferencia(Long compraId, String preferenceId) {
-        compraRepository.findById(compraId).ifPresent(c -> c.setMercadoPagoId(preferenceId));
+    public void guardarPreferencia(Long compraId, String preferenceId, String checkoutUrl) {
+        compraRepository.findById(compraId).ifPresent(c -> {
+            c.setMercadoPagoId(preferenceId);
+            c.setCheckoutUrl(checkoutUrl);
+        });
     }
 
     // ------------------------------------------------------------------ resultado del pago
@@ -241,16 +256,73 @@ public class CompraService {
             response.setEntradas(Collections.emptyList());
             return response;
         }
-        response.setEntradas(entradaRepository.findByCompraId(compra.getId()).stream().map(e -> {
-            CompraDTO.CompraResponse.EntradaInfo info = new CompraDTO.CompraResponse.EntradaInfo();
-            info.setId(e.getId());
-            info.setZonaNombre(e.getEventoZona().getZona().getNombre());
-            info.setFila(e.getAsiento().getFila());
-            info.setNumero(e.getAsiento().getNumero());
-            info.setCodigoQr(e.getCodigoQr());
-            return info;
-        }).toList());
+        response.setEntradas(entradaRepository.findByCompraId(compra.getId()).stream()
+                .map(CompraService::toEntradaInfo).toList());
         return response;
+    }
+
+    private static CompraDTO.CompraResponse.EntradaInfo toEntradaInfo(Entrada e) {
+        CompraDTO.CompraResponse.EntradaInfo info = new CompraDTO.CompraResponse.EntradaInfo();
+        info.setId(e.getId());
+        info.setZonaNombre(e.getEventoZona().getZona().getNombre());
+        info.setFila(e.getAsiento().getFila());
+        info.setNumero(e.getAsiento().getNumero());
+        info.setCodigoQr(e.getCodigoQr());
+        return info;
+    }
+
+    // ------------------------------------------------------------------ mis entradas
+
+    /** Todas las compras del usuario, la más reciente primero. */
+    @Transactional(readOnly = true)
+    public List<CompraDTO.CompraUsuarioResumen> listarDelUsuario(String emailUsuario) {
+        return compraRepository.findByUsuarioEmailOrderByFechaDesc(emailUsuario).stream()
+                .map(this::toUsuarioResumen)
+                .toList();
+    }
+
+    /** Cantidad de entradas pagadas para eventos que todavía no se jugaron (badge del navbar). */
+    @Transactional(readOnly = true)
+    public long contarEntradasProximas(String emailUsuario) {
+        return entradaRepository.contarEntradasDeEventosFuturos(
+                emailUsuario, Compra.Estado.APROBADA, LocalDateTime.now(), Evento.Estado.CANCELADO);
+    }
+
+    private CompraDTO.CompraUsuarioResumen toUsuarioResumen(Compra compra) {
+        List<Entrada> entradas = entradaRepository.findByCompraId(compra.getId());
+
+        CompraDTO.CompraUsuarioResumen r = new CompraDTO.CompraUsuarioResumen();
+        r.setId(compra.getId());
+        r.setEstado(compra.getEstado().name());
+        r.setFecha(compra.getFecha());
+        r.setTotal(compra.getTotal() == null ? null : compra.getTotal().doubleValue());
+        r.setCantidad(entradas.size());
+
+        if (compra.getEstado() == Compra.Estado.PENDIENTE) {
+            r.setReservaVence(compra.getFecha().plusMinutes(reservaMinutos));
+            LocalDateTime pagoVence = compra.getFecha().plusMinutes(minutosLinkDePago(reservaMinutos));
+            if (compra.getCheckoutUrl() != null && LocalDateTime.now().isBefore(pagoVence)) {
+                r.setCheckoutUrl(compra.getCheckoutUrl());
+                r.setPagoVence(pagoVence);
+            }
+        }
+
+        if (!entradas.isEmpty()) {
+            EventoZona eventoZona = entradas.get(0).getEventoZona();
+            Evento evento = eventoZona.getEvento();
+            r.setEventoId(evento.getId());
+            r.setEventoNombre(evento.getNombre());
+            r.setEventoFecha(evento.getFecha());
+            r.setEventoEstado(evento.getEstado() == null ? null : evento.getEstado().name());
+            r.setEstadioNombre(evento.getEstadio().getNombre());
+            r.setZonaNombre(eventoZona.getZona().getNombre());
+        }
+
+        // Igual que en toResponse: los códigos de las entradas solo se exponen si la compra está pagada.
+        r.setEntradas(compra.getEstado() == Compra.Estado.APROBADA
+                ? entradas.stream().map(CompraService::toEntradaInfo).toList()
+                : Collections.emptyList());
+        return r;
     }
 
     // ------------------------------------------------------------------ admin

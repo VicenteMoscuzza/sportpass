@@ -1,52 +1,71 @@
 <div class="layout">
-  <nav class="navbar">
-    <div class="nav-brand">
-      <span class="brand-name">SportPass Admin</span>
-    </div>
-    <div class="nav-actions">
-      <button class="btn" (click)="volver()">← Panel</button>
-      <button class="btn primary" (click)="nuevo()">+ Nuevo evento</button>
-    </div>
-  </nav>
+  <app-navbar>
+    <a class="btn" routerLink="/admin">← Panel</a>
+    <button class="btn primary" (click)="nuevo()">+ Nuevo evento</button>
+  </app-navbar>
 
   <div class="content">
-    <div class="page-header">
-      <p class="page-label">Administración</p>
-      <h1 class="page-titulo">Eventos</h1>
-    </div>
+    <p class="page-label">Administración</p>
+    <h1 class="page-titulo">Eventos</h1>
 
-    <div *ngIf="error" class="alert">{{ error }}</div>
+    @if (error()) {
+      <div class="alert">{{ error() }}</div>
+    }
 
-    <div *ngIf="loading" class="empty">Cargando...</div>
-
-    <div *ngIf="!loading && eventos.length === 0" class="empty">
-      No hay eventos para mostrar.
-    </div>
-
-    <div class="table" *ngIf="!loading && eventos.length > 0">
-      <div class="row header">
-        <div>Evento</div>
-        <div>Fecha</div>
-        <div>Estadio</div>
-        <div>Estado</div>
-        <div class="actions">Acciones</div>
+    <div class="toolbar">
+      <div class="chips">
+        @for (f of filtros; track f.id) {
+          <button class="chip" [class.active]="filtro() === f.id" (click)="filtro.set(f.id)">
+            {{ f.label }}<span class="count">{{ conteo()[f.id] }}</span>
+          </button>
+        }
       </div>
-
-      <div class="row" *ngFor="let e of eventos">
-        <div class="main">
-          <div class="title">{{ e.nombre }}</div>
-          <div class="sub">{{ e.descripcion }}</div>
-        </div>
-        <div>{{ formatFechaHora(e.fecha) }}</div>
-        <div>{{ e.estadioNombre }} ({{ e.estadioCiudad }})</div>
-        <div>
-          <span class="badge" [class.cancelado]="e.estado === 'CANCELADO'">{{ e.estado }}</span>
-        </div>
-        <div class="actions">
-          <button class="btn small" (click)="editar(e.id)">Editar</button>
-          <button class="btn small danger" (click)="eliminar(e.id)">Eliminar</button>
-        </div>
-      </div>
+      <input class="input search" type="search" placeholder="Buscar por evento o estadio"
+             [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
     </div>
+
+    @if (loading()) {
+      <div class="empty">Cargando...</div>
+    } @else if (visibles().length === 0) {
+      <div class="empty">No hay eventos para mostrar.</div>
+    } @else {
+      <div class="table">
+        <div class="row header">
+          <div>Evento</div>
+          <div>Fecha</div>
+          <div>Estadio</div>
+          <div>Vendidas</div>
+          <div>Estado</div>
+          <div class="actions">Acciones</div>
+        </div>
+
+        @for (e of visibles(); track e.id) {
+          <div class="row">
+            <div class="main">
+              <div class="title">{{ e.nombre }}</div>
+              <div class="muted">{{ e.descripcion }}</div>
+            </div>
+            <div>{{ formatFechaHora(e.fecha) }}</div>
+            <div>{{ e.estadioNombre }} <span class="muted">({{ e.estadioCiudad }})</span></div>
+            <div class="mono">{{ e.entradasVendidas ?? 0 }}</div>
+            <div>
+              <span [class]="'badge ' + claseEstado(e.estado)">{{ e.estado }}</span>
+              @if (esPasado(e) && e.estado !== 'CANCELADO') {
+                <span class="muted pasado">jugado</span>
+              }
+            </div>
+            <div class="actions">
+              <a class="btn small" [routerLink]="['/eventos', e.id]">Ver</a>
+              <button class="btn small" (click)="editar(e.id)">Editar</button>
+              @if (e.estado === 'CANCELADO') {
+                <button class="btn small" [disabled]="procesando() === e.id" (click)="reactivar(e)">Reactivar</button>
+              } @else if (!esPasado(e)) {
+                <button class="btn small danger" [disabled]="procesando() === e.id" (click)="cancelar(e)">Cancelar</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
   </div>
 </div>

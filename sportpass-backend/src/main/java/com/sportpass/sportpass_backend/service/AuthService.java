@@ -1,7 +1,9 @@
 package com.sportpass.sportpass_backend.service;
 
 import com.sportpass.sportpass_backend.dto.AuthDTO;
+import com.sportpass.sportpass_backend.model.Compra;
 import com.sportpass.sportpass_backend.model.Usuario;
+import com.sportpass.sportpass_backend.repository.CompraRepository;
 import com.sportpass.sportpass_backend.repository.UsuarioRepository;
 import com.sportpass.sportpass_backend.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
     private final EmailService emailService;
+    private final CompraRepository compraRepository;
 
     public AuthDTO.AuthResponse register(AuthDTO.RegisterRequest request) {
         if (usuarioRepository.existsByEmail(request.getEmail())) {
@@ -67,6 +70,8 @@ public class AuthService {
         dto.setEmail(u.getEmail());
         dto.setNombre(u.getNombre());
         dto.setRol(u.getRol().name());
+        dto.setCreatedAt(u.getCreatedAt());
+        dto.setComprasAprobadas(compraRepository.countByUsuarioIdAndEstado(u.getId(), Compra.Estado.APROBADA));
         return dto;
     }
 }

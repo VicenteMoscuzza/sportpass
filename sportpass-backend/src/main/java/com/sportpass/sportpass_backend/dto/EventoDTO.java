@@ -16,6 +16,8 @@ public class EventoDTO {
         private String estadioNombre;
         private String estadioCiudad;
         private Double precioDesde;
+        /** Solo en el listado de admin: entradas con pago aprobado. */
+        private Long entradasVendidas;
     }
     @Data
     public static class EventoDetalle {

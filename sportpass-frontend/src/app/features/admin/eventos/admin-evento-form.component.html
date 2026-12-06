@@ -1,15 +1,10 @@
 <div class="layout">
-  <nav class="navbar">
-    <div class="nav-brand">
-      <span class="brand-name">SportPass Admin</span>
-    </div>
-    <div class="nav-actions">
-      <button class="btn" (click)="cancelar()">← Volver</button>
-      <button class="btn primary" [disabled]="saving" (click)="guardar()">
-        {{ saving ? 'Guardando...' : 'Guardar' }}
-      </button>
-    </div>
-  </nav>
+  <app-navbar>
+    <button class="btn" (click)="cancelar()">← Volver</button>
+    <button class="btn primary" [disabled]="saving" (click)="guardar()">
+      {{ saving ? 'Guardando...' : 'Guardar' }}
+    </button>
+  </app-navbar>
 
   <div class="content">
     <div class="page-header">
@@ -44,14 +39,24 @@
         <textarea class="input" rows="3" formControlName="descripcion" placeholder="Descripción del evento"></textarea>
       </div>
 
+      <div class="field" *ngIf="modo === 'editar'">
+        <label>Estado</label>
+        <select class="input" formControlName="estado">
+          <option *ngFor="let e of estados" [ngValue]="e.valor">{{ e.label }}</option>
+        </select>
+        <small class="hint">Solo los eventos activos aparecen en la cartelera y se pueden comprar.</small>
+      </div>
+
       <div class="field" [class.disabled]="modo === 'editar'">
         <label>Estadio</label>
-        <select class="input" formControlName="estadioId" (change)="onEstadioChange()" [disabled]="modo === 'editar'">
+        <select class="input" formControlName="estadioId" (change)="onEstadioChange()" *ngIf="modo === 'crear'">
           <option [ngValue]="null">Seleccioná un estadio</option>
           <option *ngFor="let e of estadios" [ngValue]="e.id">{{ e.nombre }} ({{ e.ciudad }})</option>
         </select>
+        <input class="input" *ngIf="modo === 'editar'" disabled
+               [value]="evento ? evento.estadioNombre + ' (' + evento.estadioCiudad + ')' : ''" />
         <small class="hint" *ngIf="modo === 'editar'">
-          En edición solo se actualizan nombre/descripcion/fecha (no estadio/zonas).
+          El estadio y las zonas no se pueden cambiar una vez creado el evento.
         </small>
       </div>
 

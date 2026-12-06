@@ -1,0 +1,89 @@
+<div class="layout">
+  <app-navbar>
+    <a class="btn" routerLink="/admin">← Panel</a>
+  </app-navbar>
+
+  <div class="content">
+    <p class="page-label">Administración</p>
+    <h1 class="page-titulo">Compras</h1>
+
+    @if (error()) {
+      <div class="alert">{{ error() }}</div>
+    }
+
+    @if (!loading() && !error()) {
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Recaudado</div><div class="stat-value">{{ formatPrecio(stats().recaudado) }}</div></div>
+        <div class="stat"><div class="stat-label">Compras aprobadas</div><div class="stat-value">{{ stats().aprobadas }}</div></div>
+        <div class="stat"><div class="stat-label">Entradas vendidas</div><div class="stat-value">{{ stats().entradas }}</div></div>
+      </div>
+    }
+
+    <div class="toolbar">
+      <div class="chips">
+        @for (f of filtros; track f.id) {
+          <button class="chip" [class.active]="filtro() === f.id" (click)="filtro.set(f.id)">
+            {{ f.label }}<span class="count">{{ conteo()[f.id] }}</span>
+          </button>
+        }
+      </div>
+      <input class="input search" type="search" placeholder="Buscar por #, usuario o evento"
+             [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+    </div>
+
+    @if (loading()) {
+      <div class="empty">Cargando...</div>
+    } @else if (visibles().length === 0) {
+      <div class="empty">No hay compras para mostrar.</div>
+    } @else {
+      <div class="table">
+        <div class="row header">
+          <div>#</div>
+          <div>Fecha</div>
+          <div>Usuario</div>
+          <div>Evento</div>
+          <div>Entradas</div>
+          <div>Total</div>
+          <div>Estado</div>
+          <div></div>
+        </div>
+
+        @for (c of visibles(); track c.id) {
+          <div class="row" [class.open]="abierta() === c.id">
+            <div class="mono muted">#{{ c.id }}</div>
+            <div class="muted">{{ formatFechaHora(c.fecha) }}</div>
+            <div>
+              <div>{{ c.usuarioNombre }}</div>
+              <div class="muted email">{{ c.usuarioEmail }}</div>
+            </div>
+            <div>{{ evento(c) }}</div>
+            <div class="mono">{{ c.entradas.length }}</div>
+            <div class="mono">{{ formatPrecio(c.total) }}</div>
+            <div><span [class]="'badge ' + claseEstado(c.estado)">{{ textoEstado(c.estado) }}</span></div>
+            <div class="actions">
+              @if (c.entradas.length) {
+                <button class="btn small" (click)="toggle(c.id)" [attr.aria-expanded]="abierta() === c.id">
+                  {{ abierta() === c.id ? 'Ocultar' : 'Entradas' }}
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (abierta() === c.id) {
+            <div class="detalle">
+              @for (e of c.entradas; track e.id) {
+                <div class="detalle-entrada">
+                  <span>{{ e.zonaNombre }}</span>
+                  <span class="muted">
+                    {{ e.fila === 'GENERAL' ? 'Entrada general' : 'Fila ' + e.fila + ' · Asiento ' + e.numero }}
+                  </span>
+                  <code class="mono muted codigo">{{ e.codigoQr }}</code>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

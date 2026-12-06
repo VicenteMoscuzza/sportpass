@@ -8,7 +8,9 @@ import com.sportpass.sportpass_backend.model.*;
 import com.sportpass.sportpass_backend.repository.*;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -20,6 +22,7 @@ public class EventoService {
     private final EventoZonaRepository eventoZonaRepository;
     private final EstadioRepository estadioRepository;
     private final ZonaRepository zonaRepository;
+    private final EntradaRepository entradaRepository;
 
     public List<EventoDTO.EventoResumen> getProximosEventos() {
         List<Evento> eventos = eventoRepository
@@ -29,6 +32,21 @@ public class EventoService {
                 );
 
         return eventos.stream().map(this::toResumen).toList();
+    }
+
+    /** Admin: todos los eventos (pasados, cancelados, etc.) con las entradas vendidas. */
+    public List<EventoDTO.EventoResumen> listarTodosAdmin() {
+        return eventoRepository.findAllByOrderByFechaAsc().stream().map(evento -> {
+            EventoDTO.EventoResumen dto = toResumen(evento);
+            dto.setEntradasVendidas(entradaRepository.countByEventoZonaEventoIdAndCompraEstado(
+                    evento.getId(), Compra.Estado.APROBADA));
+            return dto;
+        }).toList();
+    }
+
+    private Evento buscar(Long id) {
+        return eventoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evento no encontrado"));
     }
 
     private EventoDTO.EventoResumen toResumen(Evento evento) {
@@ -50,8 +68,7 @@ public class EventoService {
         return dto;
     }
     public EventoDTO.EventoDetalle getEventoById(Long id) {
-        Evento evento = eventoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Evento no encontrado"));
+        Evento evento = buscar(id);
 
         EventoDTO.EventoDetalle dto = new EventoDTO.EventoDetalle();
         dto.setId(evento.getId());
@@ -84,8 +101,14 @@ public class EventoService {
     }
 
     public EventoDTO.EventoDetalle crearEvento(EventoDTO.EventoCreateRequest request) {
+        if (request.getEstadioId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta el estadio");
+        }
+        if (request.getZonaPrecios() == null || request.getZonaPrecios().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El evento necesita al menos una zona");
+        }
         Estadio estadio = estadioRepository.findById(request.getEstadioId())
-                .orElseThrow(() -> new RuntimeException("Estadio no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estadio no encontrado"));
 
         Evento evento = new Evento();
         evento.setNombre(request.getNombre());
@@ -97,7 +120,10 @@ public class EventoService {
 
         for (EventoDTO.EventoCreateRequest.ZonaPrecios zp : request.getZonaPrecios()) {
             Zona zona = zonaRepository.findById(zp.getZonaId())
-                    .orElseThrow(() -> new RuntimeException("Zona no encontrada"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Zona no encontrada"));
+            if (!zona.getEstadio().getId().equals(estadio.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La zona no pertenece al estadio");
+            }
             EventoZona eventoZona = new EventoZona();
             eventoZona.setEvento(evento);
             eventoZona.setZona(zona);
@@ -110,21 +136,25 @@ public class EventoService {
     }
 
     public EventoDTO.EventoDetalle actualizarEvento(Long id, EventoDTO.EventoUpdateRequest request) {
-        Evento evento = eventoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Evento no encontrado"));
+        Evento evento = buscar(id);
 
         if (request.getNombre() != null) evento.setNombre(request.getNombre());
         if (request.getDescripcion() != null) evento.setDescripcion(request.getDescripcion());
         if (request.getFecha() != null) evento.setFecha(request.getFecha());
-        if (request.getEstado() != null) evento.setEstado(Evento.Estado.valueOf(request.getEstado()));
+        if (request.getEstado() != null) {
+            try {
+                evento.setEstado(Evento.Estado.valueOf(request.getEstado()));
+            } catch (IllegalArgumentException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado inválido: " + request.getEstado());
+            }
+        }
 
         eventoRepository.save(evento);
         return getEventoById(evento.getId());
     }
 
     public void eliminarEvento(Long id) {
-        Evento evento = eventoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Evento no encontrado"));
+        Evento evento = buscar(id);
         evento.setEstado(Evento.Estado.CANCELADO);
         eventoRepository.save(evento);
     }

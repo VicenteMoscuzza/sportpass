@@ -1,11 +1,7 @@
 <div class="layout">
-    <nav class="navbar">
-      <div class="nav-brand">
-        <span class="brand-icon">⬡</span>
-        <span class="brand-name">SportPass</span>
-      </div>
+    <app-navbar>
       <button class="btn-back" (click)="volver()">← Volver</button>
-    </nav>
+    </app-navbar>
   
     <div class="content">
       <div class="page-header">
@@ -14,21 +10,21 @@
       </div>
   
       <div class="cards-grid">
-        <div class="admin-card" routerLink="/admin/eventos">
+        <a class="admin-card" routerLink="/admin/eventos">
           <span class="card-icon">🏟️</span>
           <h3>Gestionar eventos</h3>
-          <p>Crear, editar y cancelar eventos</p>
-        </div>
-        <div class="admin-card" routerLink="/admin/usuarios">
+          <p>Crear, editar, cancelar y reactivar eventos</p>
+        </a>
+        <a class="admin-card" routerLink="/admin/usuarios">
           <span class="card-icon">👥</span>
           <h3>Usuarios</h3>
-          <p>Ver y gestionar usuarios registrados</p>
-        </div>
-        <div class="admin-card" routerLink="/admin/compras">
+          <p>Ver usuarios registrados y sus compras</p>
+        </a>
+        <a class="admin-card" routerLink="/admin/compras">
           <span class="card-icon">🎟️</span>
           <h3>Compras</h3>
-          <p>Ver historial de compras y entradas</p>
-        </div>
+          <p>Ver historial de compras, recaudación y entradas</p>
+        </a>
       </div>
     </div>
   </div>

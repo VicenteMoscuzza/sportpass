@@ -8,15 +8,17 @@ import {
   EventoCreateRequest,
   EventoDetalle,
   EventoUpdateRequest,
+  EstadoEvento,
   Zona
 } from '../../../core/services/eventos.service';
+import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 
 @Component({
   selector: 'app-admin-evento-form',
   standalone: true,
-  imports: [CommonModule, RouterModule, ReactiveFormsModule],
+  imports: [CommonModule, RouterModule, ReactiveFormsModule, NavbarComponent],
   templateUrl: './admin-evento-form.component.html',
-  styleUrls: ['./admin-evento-form.component.scss']
+  styleUrls: ['../admin.scss', './admin-evento-form.component.scss']
 })
 export class AdminEventoFormComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -37,6 +39,7 @@ export class AdminEventoFormComponent implements OnInit {
     descripcion: ['', [Validators.required, Validators.minLength(3)]],
     fecha: ['', [Validators.required]], // datetime-local
     estadioId: [null as number | null, [Validators.required]],
+    estado: ['ACTIVO' as EstadoEvento],
     zonaPrecios: this.fb.array([])
   });
 
@@ -89,7 +92,8 @@ export class AdminEventoFormComponent implements OnInit {
         this.form.patchValue({
           nombre: evento.nombre,
           descripcion: evento.descripcion,
-          fecha: this.toDatetimeLocal(evento.fecha)
+          fecha: this.toDatetimeLocal(evento.fecha),
+          estado: evento.estado as EstadoEvento
         });
 
         // Deshabilitamos estadio y zonas en modo edición (tu backend update no cambia estadio/zonas)
@@ -192,13 +196,21 @@ export class AdminEventoFormComponent implements OnInit {
     return {
       nombre: raw.nombre,
       descripcion: raw.descripcion,
-      fecha: this.fromDatetimeLocal(raw.fecha)
+      fecha: this.fromDatetimeLocal(raw.fecha),
+      estado: raw.estado
     };
   }
 
   cancelar(): void {
     this.router.navigate(['/admin/eventos']);
   }
+
+  readonly estados: { valor: EstadoEvento; label: string }[] = [
+    { valor: 'ACTIVO', label: 'Activo (a la venta)' },
+    { valor: 'POSTERGADO', label: 'Postergado' },
+    { valor: 'CANCELADO', label: 'Cancelado' },
+    { valor: 'FINALIZADO', label: 'Finalizado' }
+  ];
 
   titulo(): string {
     return this.modo === 'crear' ? 'Nuevo evento' : 'Editar evento';

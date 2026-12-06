@@ -1,0 +1,32 @@
+.row {
+  grid-template-columns: 0.5fr 1fr 1.6fr 1.5fr 0.6fr 0.9fr 0.9fr 0.8fr;
+
+  &.open { background: #161616; }
+}
+
+.email { word-break: break-all; }
+
+.detalle {
+  padding: 4px 16px 16px;
+  background: #161616;
+  border-top: 1px dashed var(--border);
+}
+
+.detalle-entrada {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 2fr;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 13px;
+
+  & + & { border-top: 1px solid var(--border); }
+}
+
+.codigo {
+  font-size: 11px;
+  word-break: break-all;
+}
+
+@media (max-width: 800px) {
+  .detalle-entrada { grid-template-columns: 1fr; gap: 2px; }
+}

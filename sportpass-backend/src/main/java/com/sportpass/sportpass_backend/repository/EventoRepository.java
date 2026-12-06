@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface EventoRepository extends JpaRepository<Evento, Long> {
     List<Evento> findByEstado(Evento.Estado estado);
+    List<Evento> findAllByOrderByFechaAsc();
     List<Evento> findByEstadoAndFechaAfterOrderByFechaAsc(Evento.Estado estado, LocalDateTime fecha);
 }

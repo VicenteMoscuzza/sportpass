@@ -1,5 +1,6 @@
 package com.sportpass.sportpass_backend.dto;
 
+import java.time.LocalDateTime;
 import lombok.Data;
 
 public class AuthDTO {
@@ -52,5 +53,7 @@ public class AuthDTO {
         private String email;
         private String nombre;
         private String rol;
+        private LocalDateTime createdAt;
+        private Long comprasAprobadas;
     }
 }

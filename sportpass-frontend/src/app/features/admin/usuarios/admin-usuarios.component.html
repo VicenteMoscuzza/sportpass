@@ -1,0 +1,66 @@
+<div class="layout">
+  <app-navbar>
+    <a class="btn" routerLink="/admin">← Panel</a>
+  </app-navbar>
+
+  <div class="content">
+    <p class="page-label">Administración</p>
+    <h1 class="page-titulo">Usuarios</h1>
+
+    @if (error()) {
+      <div class="alert">{{ error() }}</div>
+    }
+
+    @if (!loading() && !error()) {
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Registrados</div><div class="stat-value">{{ stats().total }}</div></div>
+        <div class="stat"><div class="stat-label">Con compras</div><div class="stat-value">{{ stats().conCompras }}</div></div>
+        <div class="stat"><div class="stat-label">Administradores</div><div class="stat-value">{{ stats().admins }}</div></div>
+      </div>
+    }
+
+    <div class="toolbar">
+      <div class="chips">
+        @for (f of filtros; track f.id) {
+          <button class="chip" [class.active]="filtro() === f.id" (click)="filtro.set(f.id)">
+            {{ f.label }}<span class="count">{{ conteo()[f.id] }}</span>
+          </button>
+        }
+      </div>
+      <input class="input search" type="search" placeholder="Buscar por nombre o email"
+             [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+    </div>
+
+    @if (loading()) {
+      <div class="empty">Cargando...</div>
+    } @else if (visibles().length === 0) {
+      <div class="empty">No hay usuarios para mostrar.</div>
+    } @else {
+      <div class="table">
+        <div class="row header">
+          <div>Nombre</div>
+          <div>Email</div>
+          <div>Rol</div>
+          <div>Alta</div>
+          <div>Compras</div>
+          <div class="actions">Acciones</div>
+        </div>
+
+        @for (u of visibles(); track u.id) {
+          <div class="row">
+            <div>{{ u.nombre }}</div>
+            <div class="muted email">{{ u.email }}</div>
+            <div>
+              <span [class]="'badge ' + (u.rol === 'ADMIN' ? 'ok' : '')">{{ u.rol === 'ADMIN' ? 'Admin' : 'Usuario' }}</span>
+            </div>
+            <div class="muted">{{ formatFecha(u.createdAt) }}</div>
+            <div class="mono">{{ u.comprasAprobadas }}</div>
+            <div class="actions">
+              <a class="btn small" routerLink="/admin/compras" [queryParams]="{ q: u.email }">Ver compras</a>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

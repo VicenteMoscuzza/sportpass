@@ -31,6 +31,12 @@ public class AdminController {
     private final EstadioRepository estadioRepository;
     private final ZonaRepository zonaRepository;
 
+    /** Todos los eventos (incluye pasados y cancelados), a diferencia del listado público. */
+    @GetMapping("/eventos")
+    public ResponseEntity<List<EventoDTO.EventoResumen>> listarEventos() {
+        return ResponseEntity.ok(eventoService.listarTodosAdmin());
+    }
+
     @PostMapping("/eventos")
     public ResponseEntity<EventoDTO.EventoDetalle> crearEvento(
             @RequestBody EventoDTO.EventoCreateRequest request) {

@@ -1,0 +1,228 @@
+// Estilos comunes de las pantallas del panel de administración.
+// Cada componente lo suma en styleUrls y define aparte solo lo propio (por ej. las columnas de su tabla).
+
+.layout {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 48px 80px;
+}
+
+.page-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.page-titulo {
+  font-size: 36px;
+  font-weight: 300;
+  margin-bottom: 32px;
+}
+
+// Mensajes
+.alert {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--error);
+  background: rgba(255, 77, 77, 0.08);
+  border: 1px solid rgba(255, 77, 77, 0.3);
+}
+
+.empty {
+  padding: 32px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+// Botones
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+
+  &:hover:not(:disabled) { border-color: var(--text-muted); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  &.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 500;
+    &:hover:not(:disabled) { background: #d4eb3a; border-color: #d4eb3a; }
+  }
+
+  &.danger {
+    color: var(--error);
+    border-color: rgba(255, 77, 77, 0.35);
+    &:hover:not(:disabled) { background: rgba(255, 77, 77, 0.08); border-color: var(--error); }
+  }
+
+  &.small { padding: 5px 10px; font-size: 12px; }
+}
+
+// Barra de filtros
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:hover { color: var(--text); }
+  &.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  .count { opacity: 0.7; margin-left: 4px; }
+}
+
+.input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+
+  &:focus { border-color: var(--accent); }
+  &:disabled { opacity: 0.6; }
+}
+
+.search { max-width: 280px; }
+
+// Tabla
+.table {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  align-items: center;
+  font-size: 14px;
+  background: var(--surface);
+
+  & + .row { border-top: 1px solid var(--border); }
+
+  &.header {
+    background: var(--bg);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+}
+
+.muted { color: var(--text-muted); font-size: 13px; }
+.mono { font-family: 'DM Mono', monospace; }
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+// Estados
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  &.ok { color: var(--accent); border-color: rgba(232, 255, 71, 0.3); background: var(--accent-dim); }
+  &.warn { color: var(--text); border-color: var(--text-muted); }
+  &.error { color: var(--error); border-color: rgba(255, 77, 77, 0.35); }
+}
+
+// Resumen numérico
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.stat {
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .stat-value {
+    margin-top: 6px;
+    font-size: 24px;
+    font-weight: 300;
+  }
+}
+
+@media (max-width: 800px) {
+  .content { padding: 32px 20px 60px; }
+  .search { max-width: none; }
+  .row:not(.header) { grid-template-columns: 1fr !important; gap: 6px; }
+  .row.header { display: none; }
+  .actions { justify-content: flex-start; }
+}

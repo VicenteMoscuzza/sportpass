@@ -11,7 +11,11 @@ export interface Evento {
   estadioNombre: string;
   estadioCiudad: string;
   precioDesde: number;
+  /** Solo en el listado de admin. */
+  entradasVendidas?: number;
 }
+
+export type EstadoEvento = 'ACTIVO' | 'CANCELADO' | 'POSTERGADO' | 'FINALIZADO';
 
 export interface ZonaInfo {
   id: number;
@@ -65,7 +69,7 @@ export interface EventoUpdateRequest {
   nombre?: string | null;
   descripcion?: string | null;
   fecha?: string | null; // ISO string
-  estado?: 'ACTIVO' | 'CANCELADO' | string | null;
+  estado?: EstadoEvento | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -88,6 +92,11 @@ export class EventosService {
   }
 
   // Admin
+  /** Todos los eventos, incluidos los pasados y cancelados. */
+  getEventosAdmin(): Observable<Evento[]> {
+    return this.http.get<Evento[]>(`${this.adminUrl}/eventos`);
+  }
+
   getEstadios(): Observable<Estadio[]> {
     return this.http.get<Estadio[]>(`${this.adminUrl}/estadios`);
   }

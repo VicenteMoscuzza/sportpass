@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,18 +21,22 @@ import { AuthService } from '../../../core/services/auth.service';
     MatFormFieldModule
   ],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss']
+  styleUrls: ['./login.component.scss', '../auth-extra.scss']
 })
 export class LoginComponent {
   form: FormGroup;
   error = '';
   loading = false;
+  /** Viene de restablecer la contraseña (?restablecida=1). */
+  passwordRestablecida = false;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    route: ActivatedRoute
   ) {
+    this.passwordRestablecida = route.snapshot.queryParamMap.has('restablecida');
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', Validators.required]

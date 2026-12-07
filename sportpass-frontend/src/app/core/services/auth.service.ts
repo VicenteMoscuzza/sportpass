@@ -34,6 +34,20 @@ export class AuthService {
       .pipe(tap(() => this.clearUser()));
   }
 
+  /** "Olvidé mi contraseña": el backend responde igual exista o no la cuenta. */
+  solicitarRecuperacion(email: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/recuperar`, { email });
+  }
+
+  /** Error 400 si el link no existe, ya se usó o venció. */
+  validarLinkRecuperacion(token: string): Observable<void> {
+    return this.http.get<void>(`${this.apiUrl}/restablecer/validar`, { params: { token } });
+  }
+
+  restablecerPassword(token: string, nueva: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/restablecer`, { token, nueva });
+  }
+
   private saveUser(user: UserInfo): void {
     sessionStorage.setItem('user', JSON.stringify(user));
     this.currentUser.next(user);

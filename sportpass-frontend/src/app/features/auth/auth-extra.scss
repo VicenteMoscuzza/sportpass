@@ -1,0 +1,114 @@
+// Agregados al estilo del login para las pantallas de recuperar / restablecer contraseña.
+
+a.brand { text-decoration: none; }
+
+.resultado {
+  text-align: center;
+
+  h1 {
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+
+    strong { color: var(--text); font-weight: 500; word-break: break-all; }
+  }
+
+  .nota { font-size: 13px; }
+}
+
+.resultado-icono {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-dim);
+  border: 1px solid rgba(232, 255, 71, 0.3);
+  color: var(--accent);
+  font-size: 22px;
+
+  &.error {
+    background: rgba(255, 77, 77, 0.08);
+    border-color: rgba(255, 77, 77, 0.3);
+    color: var(--error);
+  }
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+a.btn-primary {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+
+.hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+
+  &.error { color: var(--error); }
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  input { accent-color: var(--accent); }
+}
+
+.field-extra {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+
+  a {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+
+    &:hover { color: var(--accent); }
+  }
+}
+
+.success-msg {
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(232, 255, 71, 0.3);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 20px;
+}
+
+// Puntitos de carga sobre fondo oscuro (verificando el link)
+.loading-dots.dark {
+  margin: 8px 0 16px;
+  span { background: var(--accent); }
+}

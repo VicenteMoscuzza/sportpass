@@ -1,0 +1,77 @@
+<div class="auth-wrap">
+
+  <a class="brand" routerLink="/auth/login">
+    <span class="brand-icon">⬡</span>
+    <span class="brand-name">SportPass</span>
+  </a>
+
+  <div class="auth-card">
+    @switch (estado()) {
+      @case ('validando') {
+        <div class="resultado" role="status">
+          <span class="loading-dots dark"><span></span><span></span><span></span></span>
+          <p>Verificando el link...</p>
+        </div>
+      }
+
+      @case ('invalido') {
+        <div class="resultado" role="alert">
+          <span class="resultado-icono error" aria-hidden="true">✕</span>
+          <h1>El link no es válido</h1>
+          <p>Puede que haya vencido (dura 30 minutos) o que ya se haya usado. Pedí uno nuevo y usá el más reciente.</p>
+          <a class="btn-primary" routerLink="/auth/recuperar">Pedir un link nuevo</a>
+        </div>
+      }
+
+      @case ('formulario') {
+        <div class="card-header">
+          <h1>Elegí una nueva contraseña</h1>
+          <p>Tiene que tener al menos {{ passwordMin }} caracteres.</p>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+          <div class="field">
+            <label for="nueva">Nueva contraseña</label>
+            <input id="nueva" formControlName="nueva" [type]="mostrar() ? 'text' : 'password'"
+                   placeholder="••••••••" autocomplete="new-password" [class.invalid]="invalido('nueva')">
+            @if (invalido('nueva')) {
+              <small class="hint error">Tiene que tener al menos {{ passwordMin }} caracteres.</small>
+            }
+          </div>
+
+          <div class="field">
+            <label for="confirmar">Repetí la contraseña</label>
+            <input id="confirmar" formControlName="confirmar" [type]="mostrar() ? 'text' : 'password'"
+                   placeholder="••••••••" autocomplete="new-password"
+                   [class.invalid]="form.hasError('distintas') && form.controls.confirmar.touched">
+            @if (form.hasError('distintas') && form.controls.confirmar.touched) {
+              <small class="hint error">Las contraseñas no coinciden.</small>
+            }
+          </div>
+
+          <label class="check">
+            <input type="checkbox" [checked]="mostrar()" (change)="mostrar.set(!mostrar())" />
+            Mostrar contraseñas
+          </label>
+
+          @if (error()) {
+            <p class="error-msg">{{ error() }}</p>
+          }
+
+          <button type="submit" class="btn-primary" [disabled]="loading()">
+            @if (loading()) {
+              <span class="loading-dots"><span></span><span></span><span></span></span>
+            } @else {
+              Guardar contraseña
+            }
+          </button>
+        </form>
+      }
+    }
+
+    <div class="card-footer">
+      <a routerLink="/auth/login">Volver a ingresar</a>
+    </div>
+  </div>
+
+</div>

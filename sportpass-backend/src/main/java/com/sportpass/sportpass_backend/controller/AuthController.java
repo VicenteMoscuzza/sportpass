@@ -2,6 +2,7 @@ package com.sportpass.sportpass_backend.controller;
 
 import com.sportpass.sportpass_backend.dto.AuthDTO;
 import com.sportpass.sportpass_backend.service.AuthService;
+import com.sportpass.sportpass_backend.service.PasswordResetService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,30 @@ public class AuthController {
 
     private final AuthService authService;
     private final UsuarioRepository usuarioRepository;
+    private final PasswordResetService passwordResetService;
+
+    public record RecuperarRequest(String email) {}
+    public record RestablecerRequest(String token, String nueva) {}
+
+    /** "Olvidé mi contraseña": siempre responde lo mismo, exista o no la cuenta. */
+    @PostMapping("/recuperar")
+    public ResponseEntity<Void> recuperar(@RequestBody RecuperarRequest request) {
+        passwordResetService.solicitar(request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 204 si el link sirve; 400 si no existe, ya se usó o venció. */
+    @GetMapping("/restablecer/validar")
+    public ResponseEntity<Void> validarLink(@RequestParam String token) {
+        passwordResetService.validar(token);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/restablecer")
+    public ResponseEntity<Void> restablecer(@RequestBody RestablecerRequest request) {
+        passwordResetService.restablecer(request.token(), request.nueva());
+        return ResponseEntity.noContent().build();
+    }
     
     @PostMapping("/register")
     public ResponseEntity<AuthDTO.UserInfoResponse> register(

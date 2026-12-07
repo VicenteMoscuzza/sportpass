@@ -11,6 +11,10 @@
       <p>Ingresá a tu cuenta para continuar</p>
     </div>
 
+    <p class="success-msg" *ngIf="passwordRestablecida" role="status">
+      Listo, cambiaste tu contraseña. Ya podés ingresar con la nueva.
+    </p>
+
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
 
       <div class="field">
@@ -29,6 +33,9 @@
           type="password"
           placeholder="••••••••"
           [class.invalid]="form.get('password')?.invalid && form.get('password')?.touched">
+        <div class="field-extra">
+          <a routerLink="/auth/recuperar">¿Olvidaste tu contraseña?</a>
+        </div>
       </div>
 
       <p class="error-msg" *ngIf="error">{{ error }}</p>

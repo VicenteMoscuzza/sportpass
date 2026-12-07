@@ -241,6 +241,76 @@ public class EmailService {
                 htmlEscape(enlaces.misEntradasUrl()));
     }
 
+    // ------------------------------------------------------------------ contraseña
+
+    @Async
+    public void enviarRecuperacion(String email, String nombre, String link, int minutosValidez) {
+        String cuerpo = """
+            <h1 style="font-size:24px;font-weight:300;margin:0 0 16px;color:#f0f0f0;">Restablecé tu contraseña</h1>
+            <p style="font-size:15px;color:#888888;line-height:1.6;margin:0 0 16px;">
+              Hola, %s. Recibimos un pedido para restablecer la contraseña de tu cuenta de SportPass.
+            </p>
+            <a href="%s" style="display:inline-block;background:#e8ff47;color:#0a0a0a;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+              Elegir una nueva contraseña
+            </a>
+            <p style="font-size:13px;color:#666666;line-height:1.6;margin:24px 0 0;">
+              El link vence en %d minutos y sirve una sola vez.<br>
+              Si no fuiste vos, ignorá este mail: tu contraseña no cambia.
+            </p>
+            """.formatted(htmlEscape(nombre), htmlEscape(link), minutosValidez);
+        enviarSimple(email, "Restablecé tu contraseña de SportPass", cuerpo);
+    }
+
+    @Async
+    public void enviarAvisoPasswordCambiada(String email, String nombre) {
+        String cuerpo = """
+            <h1 style="font-size:24px;font-weight:300;margin:0 0 16px;color:#f0f0f0;">Cambiaste tu contraseña</h1>
+            <p style="font-size:15px;color:#888888;line-height:1.6;margin:0 0 16px;">
+              Hola, %s. La contraseña de tu cuenta de SportPass se cambió recién.
+            </p>
+            <p style="font-size:15px;color:#888888;line-height:1.6;margin:0;">
+              Si no fuiste vos, entrá a <a href="%s/auth/recuperar" style="color:#e8ff47;">restablecer contraseña</a>
+              cuanto antes para recuperar el acceso.
+            </p>
+            """.formatted(htmlEscape(nombre), htmlEscape(enlaces.frontendUrl()));
+        enviarSimple(email, "Tu contraseña de SportPass cambió", cuerpo);
+    }
+
+    /** Mail con el diseño de SportPass y un bloque de contenido. */
+    private void enviarSimple(String email, String asunto, String cuerpoHtml) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setTo(email);
+            helper.setSubject(asunto);
+            helper.setText("""
+                <!DOCTYPE html>
+                <html lang="es">
+                <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
+                <body style="margin:0;padding:0;background:#0a0a0a;font-family:'Helvetica Neue',Arial,sans-serif;color:#f0f0f0;">
+                  <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#0a0a0a;">
+                    <tr><td align="center" style="padding:32px 12px;">
+                      <table role="presentation" width="560" cellpadding="0" cellspacing="0"
+                             style="max-width:560px;width:100%%;background:#111111;border:1px solid #222222;border-radius:16px;">
+                        <tr><td style="padding:28px 32px;border-bottom:1px solid #222222;">
+                          <span style="font-family:monospace;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;color:#e8ff47;">⬡ SportPass</span>
+                        </td></tr>
+                        <tr><td style="padding:32px;">%s</td></tr>
+                        <tr><td style="padding:20px 32px;border-top:1px solid #222222;font-size:12px;color:#555555;">
+                          SportPass · Este es un mail automático, no hace falta responderlo.
+                        </td></tr>
+                      </table>
+                    </td></tr>
+                  </table>
+                </body>
+                </html>
+                """.formatted(cuerpoHtml), true);
+            mailSender.send(message);
+        } catch (Exception e) {
+            log.error("Error enviando el mail \"{}\" a {}", asunto, email, e);
+        }
+    }
+
     private String buildEmailBienvenida(String nombre) {
         return """
             <!DOCTYPE html>

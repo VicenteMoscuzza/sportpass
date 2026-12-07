@@ -1,13 +1,13 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
-import { redirectIfLoggedGuard } from './core/guards/redirect-if-logged-guard';
 import { adminGuard } from './core/guards/admin-guard';
 
 export const routes: Routes = [
   {
     path: 'auth',
-    loadChildren: () => import('./features/auth/auth-module').then(m => m.AuthModule),
-    canActivate: [redirectIfLoggedGuard]
+    // El guard "si ya iniciaste sesión, andá al inicio" está en login y registro (auth-routing-module):
+    // restablecer contraseña tiene que abrir aunque haya una sesión iniciada.
+    loadChildren: () => import('./features/auth/auth-module').then(m => m.AuthModule)
   },
   {
     path: '',

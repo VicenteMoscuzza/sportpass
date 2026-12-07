@@ -1,0 +1,119 @@
+<div class="layout">
+  <app-navbar></app-navbar>
+
+  <div class="content">
+    @if (loading()) {
+      <div class="loading-wrap"><div class="spinner"></div></div>
+    } @else if (errorCarga() || !perfil()) {
+      <div class="alert error">No pudimos cargar tu perfil. Probá de nuevo en un rato.</div>
+    } @else {
+      @let p = perfil()!;
+
+      <!-- Encabezado -->
+      <header class="perfil-header">
+        <span class="avatar" aria-hidden="true">{{ iniciales(p.nombre) }}</span>
+        <div>
+          <p class="hero-label">Mi perfil</p>
+          <h1 class="titulo">{{ p.nombre }}</h1>
+          <p class="subtitulo">
+            {{ p.email }}
+            @if (p.rol === 'ADMIN') { <span class="tag">Administrador</span> }
+          </p>
+        </div>
+      </header>
+
+      <!-- Resumen -->
+      <div class="stats">
+        <a class="stat" routerLink="/mis-entradas">
+          <span class="stat-label">Entradas para próximos eventos</span>
+          <span class="stat-value">{{ p.entradasProximas }}</span>
+        </a>
+        <a class="stat" routerLink="/mis-entradas">
+          <span class="stat-label">Compras realizadas</span>
+          <span class="stat-value">{{ p.comprasAprobadas }}</span>
+        </a>
+        <div class="stat">
+          <span class="stat-label">Miembro desde</span>
+          <span class="stat-value small">{{ formatFecha(p.createdAt) }}</span>
+        </div>
+      </div>
+
+      <!-- Datos personales -->
+      <section class="card">
+        <h2 class="card-titulo">Datos personales</h2>
+        <form [formGroup]="datosForm" (ngSubmit)="guardarDatos()" novalidate>
+          <div class="field">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" class="input" type="text" formControlName="nombre" autocomplete="name" maxlength="100" />
+            @if (invalido('datos', 'nombre')) {
+              <small class="hint error">Ingresá tu nombre.</small>
+            }
+          </div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" class="input" type="email" [value]="p.email" disabled />
+            <small class="hint">El email identifica tu cuenta y no se puede cambiar.</small>
+          </div>
+
+          <div class="acciones">
+            @if (mensajeDatos(); as m) {
+              <span class="mensaje" [class.ok]="m.ok" [class.error]="!m.ok" role="status">{{ m.texto }}</span>
+            }
+            <button class="btn primary" type="submit" [disabled]="guardandoDatos()">
+              {{ guardandoDatos() ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Contraseña -->
+      <section class="card">
+        <h2 class="card-titulo">Cambiar contraseña</h2>
+        <form [formGroup]="passwordForm" (ngSubmit)="cambiarPassword()" novalidate>
+          <div class="field">
+            <label for="actual">Contraseña actual</label>
+            <input id="actual" class="input" [type]="mostrarPasswords() ? 'text' : 'password'"
+                   formControlName="actual" autocomplete="current-password" />
+            @if (invalido('password', 'actual')) {
+              <small class="hint error">Ingresá tu contraseña actual.</small>
+            }
+          </div>
+
+          <div class="grid">
+            <div class="field">
+              <label for="nueva">Nueva contraseña</label>
+              <input id="nueva" class="input" [type]="mostrarPasswords() ? 'text' : 'password'"
+                     formControlName="nueva" autocomplete="new-password" />
+              @if (invalido('password', 'nueva')) {
+                <small class="hint error">Tiene que tener al menos {{ passwordMin }} caracteres.</small>
+              }
+            </div>
+            <div class="field">
+              <label for="confirmar">Repetí la nueva contraseña</label>
+              <input id="confirmar" class="input" [type]="mostrarPasswords() ? 'text' : 'password'"
+                     formControlName="confirmar" autocomplete="new-password" />
+              @if (passwordForm.hasError('distintas') && passwordForm.get('confirmar')?.touched) {
+                <small class="hint error">Las contraseñas no coinciden.</small>
+              }
+            </div>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" [checked]="mostrarPasswords()" (change)="mostrarPasswords.set(!mostrarPasswords())" />
+            Mostrar contraseñas
+          </label>
+
+          <div class="acciones">
+            @if (mensajePassword(); as m) {
+              <span class="mensaje" [class.ok]="m.ok" [class.error]="!m.ok" role="status">{{ m.texto }}</span>
+            }
+            <button class="btn primary" type="submit" [disabled]="guardandoPassword()">
+              {{ guardandoPassword() ? 'Cambiando...' : 'Cambiar contraseña' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  </div>
+</div>

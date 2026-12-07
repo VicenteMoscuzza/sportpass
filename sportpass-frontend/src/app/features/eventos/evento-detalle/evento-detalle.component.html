@@ -21,6 +21,8 @@
         <div>
           <span class="estadio-nombre">{{ evento.estadioNombre }}</span>
           <span class="estadio-detalle">{{ evento.estadioDireccion }} · {{ evento.estadioCiudad }}</span>
+          <a class="como-llegar" *ngIf="evento.comoLlegarUrl" [href]="evento.comoLlegarUrl"
+             target="_blank" rel="noopener">Cómo llegar →</a>
         </div>
       </div>
     </div>

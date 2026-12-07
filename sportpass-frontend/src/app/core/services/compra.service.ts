@@ -43,7 +43,12 @@ export interface MiCompra {
   eventoFecha: string;
   eventoEstado: 'ACTIVO' | 'CANCELADO' | 'POSTERGADO' | 'FINALIZADO' | null;
   estadioNombre: string;
+  estadioDireccion: string;
+  estadioCiudad: string;
   zonaNombre: string;
+  /** Solo en APROBADA. */
+  googleCalendarUrl: string | null;
+  comoLlegarUrl: string | null;
   entradas: EntradaInfo[];
 }
 
@@ -66,6 +71,11 @@ export class CompraService {
   verificarCompra(compraId: number, paymentId: string | null): Observable<CompraResponse> {
     const params: Record<string, string> = paymentId ? { paymentId } : {};
     return this.http.get<CompraResponse>(`${this.apiUrl}/${compraId}`, { params });
+  }
+
+  /** Archivo .ics del evento de una compra pagada (lo sirve el backend con la sesión). */
+  calendarioIcsUrl(compraId: number): string {
+    return `${this.apiUrl}/${compraId}/calendario.ics`;
   }
 
   misCompras(): Observable<MiCompra[]> {

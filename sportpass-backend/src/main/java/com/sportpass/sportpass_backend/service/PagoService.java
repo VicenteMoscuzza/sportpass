@@ -71,11 +71,11 @@ public class PagoService {
             return response;
         } catch (MPApiException e) {
             log.error("Error de Mercado Pago creando preferencia: {}", e.getApiResponse().getContent());
-            compraService.expirar(compra.getId());
+            compraService.expirar(compra.getId(), false);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo iniciar el pago");
         } catch (MPException e) {
             log.error("Error creando preferencia de pago", e);
-            compraService.expirar(compra.getId());
+            compraService.expirar(compra.getId(), false);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo iniciar el pago");
         }
     }

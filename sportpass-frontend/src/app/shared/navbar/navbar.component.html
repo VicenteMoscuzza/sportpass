@@ -4,6 +4,8 @@
     <span class="brand-name">SportPass</span>
   </a>
 
+  <app-buscador />
+
   <div class="nav-right">
     <div class="nav-actions">
       <ng-content></ng-content>
@@ -18,28 +20,34 @@
       }
     </a>
 
+    <app-notificaciones />
+
     <div class="user-menu">
       <button class="user-trigger" type="button"
               aria-haspopup="menu"
               [attr.aria-expanded]="menuAbierto()"
               aria-controls="user-menu-panel"
               (click)="toggleMenu()">
-        <span class="avatar" aria-hidden="true">{{ iniciales }}</span>
-        <span class="user-name">{{ nombre }}</span>
+        <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+        <span class="user-name">{{ nombre() }}</span>
         <span class="chevron" [class.open]="menuAbierto()" aria-hidden="true">▾</span>
       </button>
 
       @if (menuAbierto()) {
         <div class="dropdown" id="user-menu-panel" role="menu">
           <div class="dropdown-header">
-            <span class="dropdown-nombre">{{ nombre }}</span>
-            <span class="dropdown-email">{{ email }}</span>
-            @if (esAdmin) {
+            <span class="dropdown-nombre">{{ nombre() }}</span>
+            <span class="dropdown-email">{{ email() }}</span>
+            @if (esAdmin()) {
               <span class="dropdown-rol">Administrador</span>
             }
           </div>
 
           <div class="dropdown-section">
+            <a class="dropdown-item" role="menuitem" routerLink="/perfil" (click)="cerrarMenu()">
+              <span class="item-icon" aria-hidden="true">👤</span>
+              Mi perfil
+            </a>
             <a class="dropdown-item" role="menuitem" routerLink="/mis-entradas" (click)="cerrarMenu()">
               <span class="item-icon" aria-hidden="true">🎟</span>
               Mis entradas
@@ -47,7 +55,7 @@
                 <span class="item-count">{{ entradasProximas() }}</span>
               }
             </a>
-            @if (esAdmin) {
+            @if (esAdmin()) {
               <a class="dropdown-item" role="menuitem" routerLink="/admin" (click)="cerrarMenu()">
                 <span class="item-icon" aria-hidden="true">⚙</span>
                 Panel Admin

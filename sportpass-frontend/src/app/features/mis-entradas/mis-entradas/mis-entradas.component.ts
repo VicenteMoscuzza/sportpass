@@ -61,6 +61,10 @@ export class MisEntradasComponent implements OnInit {
   }
 
   /** Vuelve a consultar el pago con Mercado Pago, en la misma pantalla de resultado del checkout. */
+  calendarioIcsUrl(compra: MiCompra): string {
+    return this.compraService.calendarioIcsUrl(compra.id);
+  }
+
   verificarPago(compra: MiCompra): void {
     this.router.navigate(['/checkout/resultado'], { queryParams: { external_reference: compra.id } });
   }

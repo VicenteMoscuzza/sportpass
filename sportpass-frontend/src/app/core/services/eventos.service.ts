@@ -39,6 +39,8 @@ export interface EventoDetalle {
   estadioNombre: string;
   estadioCiudad: string;
   estadioDireccion: string;
+  /** Link a Google Maps con el estadio. */
+  comoLlegarUrl: string;
   zonas: ZonaInfo[];
 }
 

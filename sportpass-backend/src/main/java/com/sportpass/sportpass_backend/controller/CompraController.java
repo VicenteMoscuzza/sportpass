@@ -29,6 +29,15 @@ public class CompraController {
         return ResponseEntity.ok(compraService.listarDelUsuario(auth.getName()));
     }
 
+    /** Archivo .ics para agregar el evento de una compra pagada a cualquier calendario. */
+    @GetMapping(value = "/{id}/calendario.ics", produces = "text/calendar")
+    public ResponseEntity<String> calendario(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"sportpass-" + id + ".ics\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/calendar; charset=UTF-8"))
+                .body(compraService.calendarioIcs(id, auth.getName()));
+    }
+
     /** Cantidad de entradas pagadas para eventos futuros (badge del navbar). */
     @GetMapping("/mias/proximas/count")
     public ResponseEntity<Map<String, Long>> contarProximas(Authentication auth) {

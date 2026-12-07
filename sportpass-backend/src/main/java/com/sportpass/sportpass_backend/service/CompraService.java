@@ -1,11 +1,13 @@
 package com.sportpass.sportpass_backend.service;
 
 import com.sportpass.sportpass_backend.dto.CompraDTO;
+import com.sportpass.sportpass_backend.event.CompraAprobadaEvent;
 import com.sportpass.sportpass_backend.model.*;
 import com.sportpass.sportpass_backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,9 @@ public class CompraService {
     private final EventoZonaRepository eventoZonaRepository;
     private final AsientoRepository asientoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final NotificacionService notificacionService;
+    private final EnlacesEvento enlaces;
+    private final ApplicationEventPublisher eventos;
 
     @Value("${app.reserva-minutos}")
     private int reservaMinutos;
@@ -148,24 +153,54 @@ public class CompraService {
                 }
                 compra.setEstado(Compra.Estado.APROBADA);
                 compra.setMercadoPagoId(String.valueOf(paymentId));
+                notificacionService.crear(compra.getUsuario(), Notificacion.Tipo.COMPRA_APROBADA,
+                        "Pago aprobado: tus entradas para " + nombreEvento(compra)
+                                + " ya están disponibles. También te las mandamos por mail.",
+                        NotificacionService.LINK_MIS_ENTRADAS);
+                // El mail se manda después del commit (ver EntradasMailListener).
+                eventos.publishEvent(new CompraAprobadaEvent(compra.getId()));
             }
             case "rejected", "cancelled", "refunded", "charged_back" -> {
                 compra.setEstado(Compra.Estado.RECHAZADA);
                 compra.setMercadoPagoId(String.valueOf(paymentId));
                 liberarLugares(compra);
+                notificacionService.crear(compra.getUsuario(), Notificacion.Tipo.PAGO_RECHAZADO,
+                        "El pago de tus entradas para " + nombreEvento(compra)
+                                + " no se aprobó y la reserva se liberó. Podés intentar de nuevo.",
+                        NotificacionService.LINK_MIS_ENTRADAS);
             }
             default -> { /* pending / in_process / authorized: seguimos esperando */ }
         }
     }
 
-    /** Vence una reserva que no se pagó a tiempo. */
+    /** Vence una reserva que no se pagó a tiempo y le avisa al usuario. */
     @Transactional
     public void expirar(Long compraId) {
+        expirar(compraId, true);
+    }
+
+    /**
+     * @param notificar false cuando la reserva se anula por un error al iniciar el pago:
+     *                  el usuario ya ve el error en pantalla, no hace falta una notificación.
+     */
+    @Transactional
+    public void expirar(Long compraId, boolean notificar) {
         Compra compra = compraRepository.findByIdForUpdate(compraId).orElse(null);
         if (compra == null || compra.getEstado() != Compra.Estado.PENDIENTE) return;
         compra.setEstado(Compra.Estado.EXPIRADA);
         liberarLugares(compra);
+        if (notificar) {
+            notificacionService.crear(compra.getUsuario(), Notificacion.Tipo.RESERVA_VENCIDA,
+                    "Tu reserva para " + nombreEvento(compra)
+                            + " venció sin pago y el lugar se liberó.",
+                    NotificacionService.LINK_MIS_ENTRADAS);
+        }
         log.info("Compra {} expirada, lugares liberados", compraId);
+    }
+
+    private String nombreEvento(Compra compra) {
+        List<Entrada> entradas = entradaRepository.findByCompraId(compra.getId());
+        return entradas.isEmpty() ? "tu evento" : entradas.get(0).getEventoZona().getEvento().getNombre();
     }
 
     @Transactional(readOnly = true)
@@ -281,6 +316,20 @@ public class CompraService {
                 .toList();
     }
 
+    /** Archivo .ics del evento de una compra propia y pagada. */
+    @Transactional(readOnly = true)
+    public String calendarioIcs(Long compraId, String emailUsuario) {
+        Compra compra = buscarDelUsuario(compraId, emailUsuario);
+        if (compra.getEstado() != Compra.Estado.APROBADA) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La compra no tiene entradas");
+        }
+        List<Entrada> entradas = entradaRepository.findByCompraId(compraId);
+        if (entradas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La compra no tiene entradas");
+        }
+        return enlaces.ics(entradas.get(0).getEventoZona().getEvento(), "compra-" + compraId + "@sportpass");
+    }
+
     /** Cantidad de entradas pagadas para eventos que todavía no se jugaron (badge del navbar). */
     @Transactional(readOnly = true)
     public long contarEntradasProximas(String emailUsuario) {
@@ -315,7 +364,13 @@ public class CompraService {
             r.setEventoFecha(evento.getFecha());
             r.setEventoEstado(evento.getEstado() == null ? null : evento.getEstado().name());
             r.setEstadioNombre(evento.getEstadio().getNombre());
+            r.setEstadioDireccion(evento.getEstadio().getDireccion());
+            r.setEstadioCiudad(evento.getEstadio().getCiudad());
             r.setZonaNombre(eventoZona.getZona().getNombre());
+            if (compra.getEstado() == Compra.Estado.APROBADA) {
+                r.setGoogleCalendarUrl(enlaces.googleCalendarUrl(evento));
+                r.setComoLlegarUrl(enlaces.comoLlegarUrl(evento.getEstadio()));
+            }
         }
 
         // Igual que en toResponse: los códigos de las entradas solo se exponen si la compra está pagada.

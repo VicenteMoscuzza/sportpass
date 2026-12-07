@@ -22,10 +22,21 @@ public class Notificacion {
 
     private Boolean leida = false;
 
+    @Enumerated(EnumType.STRING)
+    private Tipo tipo;
+
+    /** Ruta del frontend a la que lleva la notificación (ej. /mis-entradas). */
+    private String link;
+
     private LocalDateTime fecha;
 
     @PrePersist
     public void prePersist() {
         fecha = LocalDateTime.now();
+    }
+
+    public enum Tipo {
+        COMPRA_APROBADA, PAGO_RECHAZADO, RESERVA_VENCIDA,
+        EVENTO_CANCELADO, EVENTO_POSTERGADO, EVENTO_REACTIVADO, EVENTO_REPROGRAMADO
     }
 }

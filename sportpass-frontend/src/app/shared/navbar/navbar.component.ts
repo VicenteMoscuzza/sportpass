@@ -1,40 +1,43 @@
-import { Component, ElementRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CompraService } from '../../core/services/compra.service';
+import { NotificacionesService } from '../../core/services/notificaciones.service';
+import { BuscadorComponent } from '../buscador/buscador.component';
+import { NotificacionesComponent } from '../notificaciones/notificaciones.component';
 
 /**
  * Barra superior común a todas las vistas logueadas.
  * Las acciones propias de cada página (Volver, Cancelar, Guardar...) se pasan como contenido:
  *   <app-navbar><button class="btn-back" (click)="volver()">← Volver</button></app-navbar>
- * Panel Admin y Cerrar sesión están en el menú que se abre al tocar el nombre del usuario.
+ * Mi perfil, Panel Admin y Cerrar sesión están en el menú que se abre al tocar el nombre del usuario.
  */
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, BuscadorComponent, NotificacionesComponent],
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.scss']
 })
 export class NavbarComponent implements OnInit {
   private authService = inject(AuthService);
   private compraService = inject(CompraService);
+  private notificacionesService = inject(NotificacionesService);
   private router = inject(Router);
   private host: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly entradasProximas = this.compraService.entradasProximas;
   readonly menuAbierto = signal(false);
-  nombre = '';
-  email = '';
-  iniciales = '';
-  esAdmin = false;
+
+  /** Reactivo: si el usuario cambia su nombre en Mi perfil, el header se actualiza solo. */
+  private readonly user = toSignal(this.authService.isLoggedIn(), { initialValue: this.authService.getUser() });
+  readonly nombre = computed(() => this.user()?.nombre ?? '');
+  readonly email = computed(() => this.user()?.email ?? '');
+  readonly esAdmin = computed(() => this.user()?.rol === 'ADMIN');
+  readonly iniciales = computed(() => this.calcularIniciales(this.nombre() || this.email()));
 
   ngOnInit(): void {
-    const user = this.authService.getUser();
-    this.nombre = user?.nombre ?? '';
-    this.email = user?.email ?? '';
-    this.iniciales = this.calcularIniciales(this.nombre || this.email);
-    this.esAdmin = this.authService.isAdmin();
     // Se refresca en cada vista: así el badge queda al día después de una compra o de un evento jugado.
     if (this.authService.isAuthenticated()) {
       this.compraService.refrescarEntradasProximas();
@@ -69,6 +72,7 @@ export class NavbarComponent implements OnInit {
     this.authService.logout().subscribe({
       next: () => {
         this.compraService.limpiarEntradasProximas();
+        this.notificacionesService.limpiar();
         this.router.navigate(['/auth/login']);
       }
     });

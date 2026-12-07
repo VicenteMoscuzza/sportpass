@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,6 +24,11 @@ public class EventoService {
     private final EstadioRepository estadioRepository;
     private final ZonaRepository zonaRepository;
     private final EntradaRepository entradaRepository;
+    private final NotificacionService notificacionService;
+    private final EnlacesEvento enlaces;
+
+    private static final java.time.format.DateTimeFormatter FECHA_AVISO =
+            java.time.format.DateTimeFormatter.ofPattern("d/M 'a las' HH:mm");
 
     public List<EventoDTO.EventoResumen> getProximosEventos() {
         List<Evento> eventos = eventoRepository
@@ -79,6 +85,7 @@ public class EventoService {
         dto.setEstadioNombre(evento.getEstadio().getNombre());
         dto.setEstadioCiudad(evento.getEstadio().getCiudad());
         dto.setEstadioDireccion(evento.getEstadio().getDireccion());
+        dto.setComoLlegarUrl(enlaces.comoLlegarUrl(evento.getEstadio()));
 
         List<EventoDTO.EventoDetalle.ZonaInfo> zonas = eventoZonaRepository
                 .findByEventoId(id)
@@ -137,8 +144,11 @@ public class EventoService {
         return getEventoById(evento.getId());
     }
 
+    @Transactional
     public EventoDTO.EventoDetalle actualizarEvento(Long id, EventoDTO.EventoUpdateRequest request) {
         Evento evento = buscar(id);
+        Evento.Estado estadoAnterior = evento.getEstado();
+        LocalDateTime fechaAnterior = evento.getFecha();
 
         if (request.getNombre() != null) evento.setNombre(request.getNombre());
         if (request.getDescripcion() != null) evento.setDescripcion(request.getDescripcion());
@@ -152,13 +162,46 @@ public class EventoService {
         }
 
         eventoRepository.save(evento);
+        avisarCambios(evento, estadoAnterior, fechaAnterior);
         return getEventoById(evento.getId());
     }
 
+    @Transactional
     public void eliminarEvento(Long id) {
         Evento evento = buscar(id);
+        Evento.Estado estadoAnterior = evento.getEstado();
         evento.setEstado(Evento.Estado.CANCELADO);
         eventoRepository.save(evento);
+        avisarCambios(evento, estadoAnterior, evento.getFecha());
+    }
+
+    /** Avisa a quienes tienen entradas si el evento se canceló, se postergó, se reactivó o cambió de fecha. */
+    private void avisarCambios(Evento evento, Evento.Estado estadoAnterior, LocalDateTime fechaAnterior) {
+        String nombre = evento.getNombre();
+        Evento.Estado estado = evento.getEstado();
+
+        if (estado != estadoAnterior) {
+            switch (estado) {
+                case CANCELADO -> notificacionService.notificarTitulares(evento, Notificacion.Tipo.EVENTO_CANCELADO,
+                        "El evento " + nombre + " fue cancelado y tus entradas quedaron sin efecto.");
+                case POSTERGADO -> notificacionService.notificarTitulares(evento, Notificacion.Tipo.EVENTO_POSTERGADO,
+                        "El evento " + nombre + " fue postergado. Tus entradas siguen siendo válidas para la nueva fecha.");
+                case ACTIVO -> {
+                    if (estadoAnterior == Evento.Estado.CANCELADO || estadoAnterior == Evento.Estado.POSTERGADO) {
+                        notificacionService.notificarTitulares(evento, Notificacion.Tipo.EVENTO_REACTIVADO,
+                                "El evento " + nombre + " vuelve a estar confirmado para el "
+                                        + FECHA_AVISO.format(evento.getFecha()) + ".");
+                        return; // ya incluye la fecha, no hace falta otro aviso
+                    }
+                }
+                default -> { }
+            }
+        }
+
+        if (!evento.getFecha().equals(fechaAnterior) && estado != Evento.Estado.CANCELADO) {
+            notificacionService.notificarTitulares(evento, Notificacion.Tipo.EVENTO_REPROGRAMADO,
+                    "Cambió la fecha de " + nombre + ": ahora es el " + FECHA_AVISO.format(evento.getFecha()) + ".");
+        }
     }
 }
 

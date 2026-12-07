@@ -18,6 +18,14 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
 
     long countByUsuarioIdAndEstado(Long usuarioId, Compra.Estado estado);
 
+    /** Usuarios con entradas pagadas para un evento (a quienes avisar si el evento cambia). */
+    @Query("""
+            select distinct c.usuario from Compra c join c.entradas e
+            where e.eventoZona.evento.id = :eventoId and c.estado = :estado
+            """)
+    List<com.sportpass.sportpass_backend.model.Usuario> findTitularesDeEvento(
+            @Param("eventoId") Long eventoId, @Param("estado") Compra.Estado estado);
+
     List<Compra> findByEstadoAndFechaBefore(Compra.Estado estado, LocalDateTime fecha);
 
     /** Bloquea la compra para que el webhook y la verificación no la procesen a la vez. */

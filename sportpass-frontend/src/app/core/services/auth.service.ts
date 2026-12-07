@@ -49,6 +49,12 @@ export class AuthService {
     return user ? JSON.parse(user) : null;
   }
 
+  /** Después de editar el perfil: mismo usuario, nombre nuevo. */
+  actualizarNombre(nombre: string): void {
+    const user = this.currentUser.getValue();
+    if (user) this.saveUser({ ...user, nombre });
+  }
+
   getUser(): UserInfo | null {
     return this.currentUser.getValue();
   }

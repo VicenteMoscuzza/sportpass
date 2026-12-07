@@ -29,6 +29,8 @@ public class EventoDTO {
         private String estadioNombre;
         private String estadioCiudad;
         private String estadioDireccion;
+        /** Link a Google Maps con el estadio. */
+        private String comoLlegarUrl;
         private List<ZonaInfo> zonas;
 
         @Data

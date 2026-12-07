@@ -76,6 +76,21 @@
               <p class="evento-meta">
                 {{ formatFecha(c.eventoFecha) }} · {{ formatHora(c.eventoFecha) }}hs · {{ c.estadioNombre }}
               </p>
+              <p class="evento-meta">{{ c.estadioDireccion }}, {{ c.estadioCiudad }}</p>
+
+              @if (c.eventoEstado !== 'CANCELADO') {
+                <div class="links-evento">
+                  @if (c.googleCalendarUrl) {
+                    <a class="btn-link" [href]="c.googleCalendarUrl" target="_blank" rel="noopener">
+                      📅 Agregar a Google Calendar
+                    </a>
+                  }
+                  <a class="btn-link" [href]="calendarioIcsUrl(c)" download>⬇ Otro calendario (.ics)</a>
+                  @if (c.comoLlegarUrl) {
+                    <a class="btn-link" [href]="c.comoLlegarUrl" target="_blank" rel="noopener">📍 Cómo llegar</a>
+                  }
+                </div>
+              }
 
               <ul class="entradas">
                 @for (e of c.entradas; track e.id) {

@@ -45,7 +45,12 @@ public class CompraDTO {
         private LocalDateTime eventoFecha;
         private String eventoEstado;
         private String estadioNombre;
+        private String estadioDireccion;
+        private String estadioCiudad;
         private String zonaNombre;
+        /** Solo para compras APROBADA. */
+        private String googleCalendarUrl;
+        private String comoLlegarUrl;
         private List<CompraResponse.EntradaInfo> entradas;
     }
 

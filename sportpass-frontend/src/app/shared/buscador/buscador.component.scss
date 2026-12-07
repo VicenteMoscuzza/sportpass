@@ -1,0 +1,147 @@
+:host {
+  display: block;
+  flex: 1;
+  max-width: 380px;
+  min-width: 0;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.buscador {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lupa {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+input {
+  width: 100%;
+  height: 36px;
+  padding: 0 36px 0 36px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+
+  &::placeholder { color: var(--text-muted); }
+  &:focus { border-color: var(--accent); }
+  &::-webkit-search-cancel-button { display: none; }
+}
+
+.atajo {
+  position: absolute;
+  right: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+input:focus ~ .atajo { display: none; }
+
+.resultados {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 300px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  z-index: 20;
+}
+
+.estado {
+  padding: 14px 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  text-align: left;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+
+  &.activo { background: #1a1a1a; }
+}
+
+.resultado-nombre {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.resultado-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+
+  &::first-letter { text-transform: uppercase; }
+}
+
+.lupa-movil {
+  display: none;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover { border-color: var(--border); background: var(--surface); }
+}
+
+// En pantallas chicas: un ícono que abre el buscador a todo el ancho, debajo del header.
+@media (max-width: 900px) {
+  :host { flex: 0; }
+  .lupa-movil { display: inline-flex; }
+  .atajo { display: none; }
+
+  .buscador {
+    display: none;
+
+    &.expandido {
+      display: flex;
+      position: fixed;
+      top: 61px;
+      left: 0;
+      right: 0;
+      padding: 10px 20px 12px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+
+      .lupa { left: 32px; }
+      .resultados { left: 20px; right: 20px; min-width: 0; }
+    }
+  }
+}

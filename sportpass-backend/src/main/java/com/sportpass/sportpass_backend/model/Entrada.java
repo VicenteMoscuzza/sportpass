@@ -3,6 +3,8 @@ package com.sportpass.sportpass_backend.model;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 @Data
 @Entity
 @Table(name = "entradas")
@@ -25,4 +27,13 @@ public class Entrada {
     private EventoZona eventoZona;
 
     private String codigoQr;
+
+    /** Cuándo se validó en la puerta del estadio. Null = todavía no ingresó. */
+    @Column(name = "ingresada_en")
+    private LocalDateTime ingresadaEn;
+
+    /** Quién la validó (STAFF o ADMIN). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ingresada_por")
+    private Usuario ingresadaPor;
 }

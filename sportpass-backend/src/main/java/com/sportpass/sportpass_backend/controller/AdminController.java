@@ -2,6 +2,7 @@ package com.sportpass.sportpass_backend.controller;
 
 import com.sportpass.sportpass_backend.dto.AuthDTO;
 import com.sportpass.sportpass_backend.dto.CompraDTO;
+import com.sportpass.sportpass_backend.dto.ControlDTO;
 import com.sportpass.sportpass_backend.dto.EventoDTO;
 import com.sportpass.sportpass_backend.repository.EstadioRepository;
 import com.sportpass.sportpass_backend.repository.ZonaRepository;
@@ -11,6 +12,7 @@ import com.sportpass.sportpass_backend.service.EventoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -77,6 +79,14 @@ public class AdminController {
     @GetMapping("/compras")
     public ResponseEntity<List<CompraDTO.CompraAdminResumen>> listarCompras() {
         return ResponseEntity.ok(compraService.listarComprasAdmin());
+    }
+
+    @PutMapping("/usuarios/{id}/rol")
+    public ResponseEntity<AuthDTO.UsuarioAdminResumen> cambiarRol(
+            @PathVariable Long id,
+            @RequestBody ControlDTO.CambiarRolRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(authService.cambiarRol(id, request.rol(), auth.getName()));
     }
 
     @GetMapping("/usuarios")

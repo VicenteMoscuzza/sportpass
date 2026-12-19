@@ -34,7 +34,8 @@ public class Usuario {
         createdAt = LocalDateTime.now();
     }
 
+    /** STAFF: personal de las puertas del estadio, solo puede validar entradas. */
     public enum Rol {
-        USER, ADMIN
+        USER, STAFF, ADMIN
     }
 }

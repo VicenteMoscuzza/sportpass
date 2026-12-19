@@ -10,8 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Sort;
 import java.util.List;
 
@@ -62,6 +64,31 @@ public class AuthService {
         return usuarioRepository.findAll(Sort.by("email")).stream()
                 .map(this::toUsuarioAdminResumen)
                 .toList();
+    }
+
+    /**
+     * Admin: cambia el rol de un usuario (USER, STAFF o ADMIN).
+     * No se puede cambiar el propio rol: así siempre queda al menos un admin (quien hace el cambio).
+     * El cambio rige en la próxima request del usuario (el rol se lee de la base en cada una).
+     */
+    @Transactional
+    public AuthDTO.UsuarioAdminResumen cambiarRol(Long usuarioId, String rol, String emailAdmin) {
+        Usuario.Rol nuevo;
+        try {
+            nuevo = Usuario.Rol.valueOf(rol == null ? "" : rol.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Rol inválido: " + rol);
+        }
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        if (usuario.getEmail().equals(emailAdmin)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "No podés cambiar tu propio rol");
+        }
+        usuario.setRol(nuevo);
+        return toUsuarioAdminResumen(usuario);
     }
 
     private AuthDTO.UsuarioAdminResumen toUsuarioAdminResumen(Usuario u) {

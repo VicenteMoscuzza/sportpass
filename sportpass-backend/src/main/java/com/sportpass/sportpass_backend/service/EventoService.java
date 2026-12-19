@@ -46,6 +46,8 @@ public class EventoService {
             EventoDTO.EventoResumen dto = toResumen(evento);
             dto.setEntradasVendidas(entradaRepository.countByEventoZonaEventoIdAndCompraEstado(
                     evento.getId(), Compra.Estado.APROBADA));
+            dto.setEntradasIngresadas(entradaRepository.countByEventoZonaEventoIdAndCompraEstadoAndIngresadaEnIsNotNull(
+                    evento.getId(), Compra.Estado.APROBADA));
             return dto;
         }).toList();
     }

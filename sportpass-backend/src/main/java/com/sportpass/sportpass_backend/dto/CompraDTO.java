@@ -20,6 +20,8 @@ public class CompraDTO {
             private String fila;
             private Integer numero;
             private String codigoQr;
+            /** Cuándo se usó en la puerta del estadio (null = todavía no). */
+            private java.time.LocalDateTime ingresadaEn;
         }
     }
 

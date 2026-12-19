@@ -303,6 +303,7 @@ public class CompraService {
         info.setFila(e.getAsiento().getFila());
         info.setNumero(e.getAsiento().getNumero());
         info.setCodigoQr(e.getCodigoQr());
+        info.setIngresadaEn(e.getIngresadaEn());
         return info;
     }
 

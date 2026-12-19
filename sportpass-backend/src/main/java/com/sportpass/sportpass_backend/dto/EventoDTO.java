@@ -18,6 +18,8 @@ public class EventoDTO {
         private Double precioDesde;
         /** Solo en el listado de admin: entradas con pago aprobado. */
         private Long entradasVendidas;
+        /** Solo en el listado de admin: entradas que ya ingresaron al estadio. */
+        private Long entradasIngresadas;
     }
     @Data
     public static class EventoDetalle {

@@ -37,6 +37,8 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Control de ingreso en la puerta del estadio.
+                .requestMatchers("/api/control/**").hasAnyRole("STAFF", "ADMIN")
                 // Página de error interna de Spring: sin esto todo 400/404/409 llegaba como 403.
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()

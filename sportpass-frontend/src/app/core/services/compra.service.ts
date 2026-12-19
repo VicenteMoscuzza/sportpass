@@ -14,6 +14,8 @@ export interface EntradaInfo {
   fila: string;
   numero: number;
   codigoQr: string;
+  /** Cuándo se escaneó en la puerta; null si todavía no se usó. */
+  ingresadaEn: string | null;
 }
 
 export type EstadoCompra = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'EXPIRADA';

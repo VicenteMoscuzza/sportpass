@@ -47,7 +47,12 @@
             </div>
             <div>{{ formatFechaHora(e.fecha) }}</div>
             <div>{{ e.estadioNombre }} <span class="muted">({{ e.estadioCiudad }})</span></div>
-            <div class="mono">{{ e.entradasVendidas ?? 0 }}</div>
+            <div class="mono">
+              {{ e.entradasVendidas ?? 0 }}
+              @if (e.entradasIngresadas) {
+                <span class="muted ingresos" title="Entradas escaneadas en la puerta">· {{ e.entradasIngresadas }} ingresaron</span>
+              }
+            </div>
             <div>
               <span [class]="'badge ' + claseEstado(e.estado)">{{ e.estado }}</span>
               @if (esPasado(e) && e.estado !== 'CANCELADO') {

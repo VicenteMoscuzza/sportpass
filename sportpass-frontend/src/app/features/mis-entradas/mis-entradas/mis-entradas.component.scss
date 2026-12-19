@@ -214,6 +214,15 @@
   border-radius: 8px;
 }
 
+// Ya escaneada en la puerta: el QR queda apagado para que no se confunda con una vigente
+.entrada--usada {
+  border-style: solid;
+
+  app-qr-code { opacity: 0.25; filter: grayscale(1); }
+}
+
+.tag--usada { align-self: flex-start; }
+
 .entrada-info {
   display: flex;
   flex-direction: column;

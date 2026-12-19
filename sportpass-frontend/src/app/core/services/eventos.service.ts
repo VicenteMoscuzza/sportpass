@@ -13,6 +13,8 @@ export interface Evento {
   precioDesde: number;
   /** Solo en el listado de admin. */
   entradasVendidas?: number;
+  /** Solo en el listado de admin: entradas ya escaneadas en la puerta. */
+  entradasIngresadas?: number;
 }
 
 export type EstadoEvento = 'ACTIVO' | 'CANCELADO' | 'POSTERGADO' | 'FINALIZADO';

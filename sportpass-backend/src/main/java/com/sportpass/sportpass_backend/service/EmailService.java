@@ -7,6 +7,7 @@ import com.sportpass.sportpass_backend.repository.CompraRepository;
 import com.sportpass.sportpass_backend.repository.EntradaRepository;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -38,10 +39,17 @@ public class EmailService {
     private final QrService qrService;
     private final EnlacesEvento enlaces;
     private final TransactionTemplate lectura;
+    /** Dirección que aparece como remitente. Con Gmail es la misma cuenta; con otro proveedor, un remitente verificado. */
+    private final String remitente;
+    private final String remitenteNombre;
 
     public EmailService(JavaMailSender mailSender, CompraRepository compraRepository,
                         EntradaRepository entradaRepository, QrService qrService,
-                        EnlacesEvento enlaces, PlatformTransactionManager txManager) {
+                        EnlacesEvento enlaces, PlatformTransactionManager txManager,
+                        @Value("${app.mail.from}") String remitente,
+                        @Value("${app.mail.from-name:SportPass}") String remitenteNombre) {
+        this.remitente = remitente;
+        this.remitenteNombre = remitenteNombre;
         this.mailSender = mailSender;
         this.compraRepository = compraRepository;
         this.entradaRepository = entradaRepository;
@@ -58,6 +66,7 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(remitente, remitenteNombre);
 
             helper.setTo(email);
             helper.setSubject("¡Bienvenido a SportPass! 🎟️");
@@ -96,6 +105,7 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(remitente, remitenteNombre);
             helper.setTo(datos.email());
             helper.setSubject("Tus entradas para " + datos.evento().getNombre() + " 🎟️");
             helper.setText(buildEmailEntradas(datos), true);
@@ -281,6 +291,7 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(remitente, remitenteNombre);
             helper.setTo(email);
             helper.setSubject(asunto);
             helper.setText("""

@@ -1,0 +1,9 @@
+# No mandar al build de Docker: compilados locales, secretos ni configuración del IDE.
+target/
+.env
+.env.*
+!.env.example
+.mvn/wrapper/maven-wrapper.jar
+.idea/
+.vscode/
+*.iml

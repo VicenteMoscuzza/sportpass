@@ -1,16 +1,25 @@
 spring:
   config:
-    # Lee las credenciales desde sportpass-backend/.env (no se sube a git)
+    # Lee las credenciales desde sportpass-backend/.env (no se sube a git).
+    # En producción no hay .env: las mismas variables se cargan en el panel del hosting.
     import: optional:file:.env[.properties]
   datasource:
+    # Neon u otro Postgres administrado: jdbc:postgresql://HOST/DB?sslmode=require
     url: ${SPORTPASS_DB_URL:jdbc:postgresql://localhost:5432/sportpass}
     username: ${SPORTPASS_DB_USERNAME}
     password: ${SPORTPASS_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # Pocas conexiones: alcanza para esta app y respeta los límites de los planes gratuitos.
+      maximum-pool-size: ${SPORTPASS_DB_POOL:5}
+      minimum-idle: 1
+      # Neon suspende la base tras unos minutos sin uso; la primera conexión puede tardar.
+      connection-timeout: 30000
   jpa:
     hibernate:
       ddl-auto: none
-    show-sql: true
+    # Útil en desarrollo; en producción se apaga con SPORTPASS_SHOW_SQL=false.
+    show-sql: ${SPORTPASS_SHOW_SQL:true}
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -18,8 +27,9 @@ spring:
     enabled: true
     locations: classpath:db/migration
   mail:
-    host: smtp.gmail.com
-    port: 587
+    # Por defecto Gmail. En Render (plan gratis bloquea 25, 465 y 587) usar Brevo en el puerto 2525.
+    host: ${SPORTPASS_MAIL_HOST:smtp.gmail.com}
+    port: ${SPORTPASS_MAIL_PORT:587}
     username: ${SPORTPASS_MAIL_USERNAME}
     password: ${SPORTPASS_MAIL_PASSWORD}
     properties:
@@ -28,9 +38,17 @@ spring:
           auth: true
           starttls:
             enable: true
+            required: true
+          # Si el puerto está bloqueado, que falle en segundos y no deje colgado el envío.
+          connectiontimeout: 10000
+          timeout: 15000
+          writetimeout: 15000
 
 server:
-  port: 8080
+  # Render, Railway, etc. indican el puerto en la variable PORT.
+  port: ${PORT:8080}
+  # Detrás del proxy HTTPS del hosting: respeta X-Forwarded-Proto/Host.
+  forward-headers-strategy: framework
   # Respuestas de error de Spring (las que no pasan por ErroresHandler): sin detalles internos.
   error:
     include-message: never
@@ -50,11 +68,13 @@ mercadopago:
 app:
   # A dónde vuelve el usuario después de pagar
   frontend-url: ${SPORTPASS_FRONTEND_URL:http://localhost:4200}
-  # URL pública del backend para el webhook de Mercado Pago (ej. https://xxxx.ngrok-free.app).
+  # URL pública del backend para el webhook de Mercado Pago (ej. https://sportpass-api.onrender.com).
   # Vacía = sin webhook; el pago se verifica al volver a la página de resultado.
   public-url: ${SPORTPASS_PUBLIC_URL:}
   # Minutos que se guarda una reserva sin pagar antes de liberar el lugar
   reserva-minutos: 20
+  # Zona horaria de las fechas (también se fija para toda la JVM al arrancar, ver SportpassBackendApplication).
+  zona-horaria: ${SPORTPASS_ZONA_HORARIA:America/Argentina/Buenos_Aires}
   # Orígenes que pueden llamar a la API desde el navegador (separados por coma).
   # Por defecto, el frontend. En desarrollo no se usa: el proxy de Angular hace que todo sea el mismo origen.
   cors-origins: ${SPORTPASS_CORS_ORIGINS:${app.frontend-url}}
@@ -63,3 +83,7 @@ app:
     secure: ${SPORTPASS_COOKIE_SECURE:}
     # Lax protege contra CSRF. None solo si frontend y backend quedan en dominios distintos sin proxy.
     same-site: ${SPORTPASS_COOKIE_SAMESITE:Lax}
+  mail:
+    # Remitente de los mails. Con Gmail, tu misma cuenta; con Brevo, un remitente verificado en Brevo.
+    from: ${SPORTPASS_MAIL_FROM:${spring.mail.username}}
+    from-name: ${SPORTPASS_MAIL_FROM_NAME:SportPass}

@@ -51,6 +51,7 @@ public class SecurityConfig {
                 // Página de error interna de Spring: sin esto todo 400/404/409 llegaba como 403.
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/salud").permitAll()
                 // Lectura pública de eventos: solo GET. Las escrituras van por /api/admin.
                 .requestMatchers(HttpMethod.GET, "/api/eventos/**").permitAll()
                 // Mercado Pago avisa los pagos acá; no confiamos en el contenido,

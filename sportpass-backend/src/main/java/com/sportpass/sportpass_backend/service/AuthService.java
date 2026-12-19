@@ -7,7 +7,9 @@ import com.sportpass.sportpass_backend.repository.CompraRepository;
 import com.sportpass.sportpass_backend.repository.UsuarioRepository;
 import com.sportpass.sportpass_backend.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Sort;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -28,18 +32,49 @@ public class AuthService {
     private final EmailService emailService;
     private final CompraRepository compraRepository;
 
+    /** Formato básico: algo@algo.algo, sin espacios. La verificación real sería mandar un mail. */
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    private static final int EMAIL_MAX = 255;
+    private static final int NOMBRE_MAX = 100;
+
+    /** Los emails se guardan y se buscan en minúsculas: "Ana@Mail.com" y "ana@mail.com" son la misma cuenta. */
+    public static String normalizarEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     public AuthDTO.AuthResponse register(AuthDTO.RegisterRequest request) {
-        if (usuarioRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("El email ya está registrado");
+        String email = normalizarEmail(request.getEmail());
+        String nombre = request.getNombre() == null ? "" : request.getNombre().trim();
+        String password = request.getPassword() == null ? "" : request.getPassword();
+
+        if (email.length() > EMAIL_MAX || !EMAIL.matcher(email).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá un email válido");
+        }
+        if (nombre.isEmpty() || nombre.length() > NOMBRE_MAX) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El nombre es obligatorio (hasta " + NOMBRE_MAX + " caracteres)");
+        }
+        if (password.length() < PerfilService.PASSWORD_MIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La contraseña debe tener al menos " + PerfilService.PASSWORD_MIN + " caracteres");
+        }
+        if (usuarioRepository.existsByEmail(email)) {
+            throw emailEnUso();
         }
 
         Usuario usuario = new Usuario();
-        usuario.setEmail(request.getEmail());
-        usuario.setPassword(passwordEncoder.encode(request.getPassword()));
-        usuario.setNombre(request.getNombre());
+        usuario.setEmail(email);
+        usuario.setPassword(passwordEncoder.encode(password));
+        usuario.setNombre(nombre);
         usuario.setRol(Usuario.Rol.USER);
 
-        usuarioRepository.save(usuario);
+        try {
+            usuarioRepository.saveAndFlush(usuario);
+        } catch (DataIntegrityViolationException e) {
+            // Dos registros con el mismo email al mismo tiempo: los dos pasaron el existsByEmail,
+            // pero el índice único de la base deja entrar a uno solo.
+            throw emailEnUso();
+        }
 
         emailService.enviarBienvenida(usuario.getEmail(), usuario.getNombre());
 
@@ -47,13 +82,20 @@ public class AuthService {
         return new AuthDTO.AuthResponse(token, usuario.getEmail(), usuario.getNombre(), usuario.getRol().name());
     }
 
+    private static ResponseStatusException emailEnUso() {
+        return new ResponseStatusException(HttpStatus.CONFLICT,
+                "Ya existe una cuenta con ese email. Iniciá sesión o recuperá tu contraseña.");
+    }
+
+    /** Email o contraseña incorrectos: BadCredentialsException, que ErroresHandler convierte en 401. */
     public AuthDTO.AuthResponse login(AuthDTO.LoginRequest request) {
+        String email = normalizarEmail(request.getEmail());
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(email, request.getPassword())
         );
 
-        Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new BadCredentialsException("Usuario no encontrado"));
 
         String token = jwtUtil.generateToken(usuario.getEmail(), usuario.getRol().name());
         return new AuthDTO.AuthResponse(token, usuario.getEmail(), usuario.getNombre(), usuario.getRol().name());

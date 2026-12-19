@@ -58,7 +58,7 @@ public class PasswordResetService {
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá tu email");
         }
-        Optional<Usuario> encontrado = usuarioRepository.findByEmail(email.trim());
+        Optional<Usuario> encontrado = usuarioRepository.findByEmail(AuthService.normalizarEmail(email));
         if (encontrado.isEmpty()) {
             log.info("Pedido de recuperación para un email sin cuenta");
             return;

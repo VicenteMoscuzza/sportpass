@@ -31,6 +31,14 @@ spring:
 
 server:
   port: 8080
+  # Respuestas de error de Spring (las que no pasan por ErroresHandler): sin detalles internos.
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+    whitelabel:
+      enabled: false
 
 jwt:
   secret: ${SPORTPASS_JWT_SECRET}
@@ -47,3 +55,11 @@ app:
   public-url: ${SPORTPASS_PUBLIC_URL:}
   # Minutos que se guarda una reserva sin pagar antes de liberar el lugar
   reserva-minutos: 20
+  # Orígenes que pueden llamar a la API desde el navegador (separados por coma).
+  # Por defecto, el frontend. En desarrollo no se usa: el proxy de Angular hace que todo sea el mismo origen.
+  cors-origins: ${SPORTPASS_CORS_ORIGINS:${app.frontend-url}}
+  cookie:
+    # Vacío = automático: Secure solo si frontend-url es https (así en localhost sigue andando).
+    secure: ${SPORTPASS_COOKIE_SECURE:}
+    # Lax protege contra CSRF. None solo si frontend y backend quedan en dominios distintos sin proxy.
+    same-site: ${SPORTPASS_COOKIE_SAMESITE:Lax}

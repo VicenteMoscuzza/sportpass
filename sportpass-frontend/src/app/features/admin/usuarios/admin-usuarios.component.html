@@ -11,10 +11,18 @@
       <div class="alert">{{ error() }}</div>
     }
 
+    @if (mensaje(); as m) {
+      <div class="aviso" [class.ok]="m.ok" [class.alert]="!m.ok" role="status">
+        {{ m.texto }}
+        <button class="cerrar" type="button" aria-label="Cerrar" (click)="mensaje.set(null)">×</button>
+      </div>
+    }
+
     @if (!loading() && !error()) {
       <div class="stats">
         <div class="stat"><div class="stat-label">Registrados</div><div class="stat-value">{{ stats().total }}</div></div>
         <div class="stat"><div class="stat-label">Con compras</div><div class="stat-value">{{ stats().conCompras }}</div></div>
+        <div class="stat"><div class="stat-label">Staff</div><div class="stat-value">{{ stats().staff }}</div></div>
         <div class="stat"><div class="stat-label">Administradores</div><div class="stat-value">{{ stats().admins }}</div></div>
       </div>
     }
@@ -51,7 +59,18 @@
             <div>{{ u.nombre }}</div>
             <div class="muted email">{{ u.email }}</div>
             <div>
-              <span [class]="'badge ' + (u.rol === 'ADMIN' ? 'ok' : '')">{{ u.rol === 'ADMIN' ? 'Admin' : 'Usuario' }}</span>
+              @if (u.email === miEmail) {
+                <span class="badge ok" title="No podés cambiar tu propio rol">{{ etiquetaRol(u.rol) }} · vos</span>
+              } @else {
+                <select #rolSelect class="input rol-select" [class.destacado]="u.rol !== 'USER'"
+                        [value]="u.rol" [disabled]="guardandoId() === u.id"
+                        [attr.aria-label]="'Rol de ' + u.nombre"
+                        (change)="cambiarRol(u, rolSelect)">
+                  @for (r of roles; track r.id) {
+                    <option [value]="r.id" [selected]="r.id === u.rol">{{ r.label }}</option>
+                  }
+                </select>
+              }
             </div>
             <div class="muted">{{ formatFecha(u.createdAt) }}</div>
             <div class="mono">{{ u.comprasAprobadas }}</div>

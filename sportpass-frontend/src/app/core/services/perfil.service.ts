@@ -6,7 +6,7 @@ import { AuthService } from './auth.service';
 export interface Perfil {
   nombre: string;
   email: string;
-  rol: 'USER' | 'ADMIN';
+  rol: 'USER' | 'STAFF' | 'ADMIN';
   createdAt: string | null;
   comprasAprobadas: number;
   entradasProximas: number;

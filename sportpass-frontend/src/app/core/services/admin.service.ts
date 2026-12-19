@@ -3,11 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { EstadoCompra } from './compra.service';
 
+export type Rol = 'USER' | 'STAFF' | 'ADMIN';
+
 export interface UsuarioAdmin {
   id: number;
   email: string;
   nombre: string;
-  rol: 'USER' | 'ADMIN';
+  rol: Rol;
   createdAt: string | null;
   comprasAprobadas: number;
 }
@@ -39,6 +41,11 @@ export class AdminService {
 
   getUsuarios(): Observable<UsuarioAdmin[]> {
     return this.http.get<UsuarioAdmin[]>(`${this.apiUrl}/usuarios`);
+  }
+
+  /** El backend no deja cambiar el propio rol (así siempre queda un admin). */
+  cambiarRol(usuarioId: number, rol: Rol): Observable<UsuarioAdmin> {
+    return this.http.put<UsuarioAdmin>(`${this.apiUrl}/usuarios/${usuarioId}/rol`, { rol });
   }
 
   getCompras(): Observable<CompraAdmin[]> {

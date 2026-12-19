@@ -18,6 +18,7 @@
           <p class="subtitulo">
             {{ p.email }}
             @if (p.rol === 'ADMIN') { <span class="tag">Administrador</span> }
+            @if (p.rol === 'STAFF') { <span class="tag">Staff · control de ingreso</span> }
           </p>
         </div>
       </header>

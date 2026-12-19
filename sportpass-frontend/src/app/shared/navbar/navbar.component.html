@@ -40,6 +40,8 @@
             <span class="dropdown-email">{{ email() }}</span>
             @if (esAdmin()) {
               <span class="dropdown-rol">Administrador</span>
+            } @else if (esStaff()) {
+              <span class="dropdown-rol">Staff</span>
             }
           </div>
 
@@ -55,6 +57,12 @@
                 <span class="item-count">{{ entradasProximas() }}</span>
               }
             </a>
+            @if (puedeControlar()) {
+              <a class="dropdown-item" role="menuitem" routerLink="/control" (click)="cerrarMenu()">
+                <span class="item-icon" aria-hidden="true">▣</span>
+                Control de ingreso
+              </a>
+            }
             @if (esAdmin()) {
               <a class="dropdown-item" role="menuitem" routerLink="/admin" (click)="cerrarMenu()">
                 <span class="item-icon" aria-hidden="true">⚙</span>

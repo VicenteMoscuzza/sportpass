@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { adminGuard } from './core/guards/admin-guard';
+import { staffGuard } from './core/guards/staff-guard';
 
 export const routes: Routes = [
   {
@@ -38,5 +39,10 @@ export const routes: Routes = [
     path: 'admin',
     loadChildren: () => import('./features/admin/admin-module').then(m => m.AdminModule),
     canActivate: [authGuard, adminGuard]
+  },
+  {
+    path: 'control',
+    loadChildren: () => import('./features/control/control-module').then(m => m.ControlModule),
+    canActivate: [authGuard, staffGuard]
   }
 ];

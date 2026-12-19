@@ -35,12 +35,16 @@ export class NavbarComponent implements OnInit {
   readonly nombre = computed(() => this.user()?.nombre ?? '');
   readonly email = computed(() => this.user()?.email ?? '');
   readonly esAdmin = computed(() => this.user()?.rol === 'ADMIN');
+  readonly esStaff = computed(() => this.user()?.rol === 'STAFF');
+  readonly puedeControlar = computed(() => this.esAdmin() || this.esStaff());
   readonly iniciales = computed(() => this.calcularIniciales(this.nombre() || this.email()));
 
   ngOnInit(): void {
     // Se refresca en cada vista: así el badge queda al día después de una compra o de un evento jugado.
     if (this.authService.isAuthenticated()) {
       this.compraService.refrescarEntradasProximas();
+      // Una vez por carga de la app: toma cambios de rol (p. ej. un admin te hizo Staff).
+      this.authService.refrescarUsuario();
     }
   }
 

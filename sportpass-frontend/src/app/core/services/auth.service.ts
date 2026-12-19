@@ -91,4 +91,25 @@ export class AuthService {
   isAdmin(): boolean {
     return this.currentUser.getValue()?.rol === 'ADMIN';
   }
+
+  /** Staff y admins pueden usar el control de ingreso (/control). */
+  puedeControlar(): boolean {
+    const rol = this.currentUser.getValue()?.rol;
+    return rol === 'STAFF' || rol === 'ADMIN';
+  }
+
+  private refrescado = false;
+
+  /**
+   * Trae nombre y rol actuales desde el backend, una vez por carga de la app.
+   * Así, si un admin te da o te saca el rol Staff, el menú se actualiza sin volver a iniciar sesión.
+   */
+  refrescarUsuario(): void {
+    if (this.refrescado || !this.isAuthenticated()) return;
+    this.refrescado = true;
+    this.http.get<UserInfo>(`${this.apiUrl}/me`, { withCredentials: true }).subscribe({
+      next: user => this.saveUser(user),
+      error: () => (this.refrescado = false)
+    });
+  }
 }

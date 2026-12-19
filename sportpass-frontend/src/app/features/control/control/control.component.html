@@ -1,0 +1,134 @@
+<div class="layout">
+  <app-navbar>
+    @if (evento()) {
+      <button class="btn-back" type="button" (click)="cambiarEvento()">← Eventos</button>
+    }
+  </app-navbar>
+
+  @if (!evento()) {
+    <!-- Paso 1: elegir el evento que se controla en esta puerta -->
+    <div class="content">
+      <p class="page-label">Control de ingreso</p>
+      <h1 class="page-titulo">¿Qué evento controlás?</h1>
+      <p class="page-ayuda">Elegí el evento y apuntá la cámara a los QR de las entradas. Cada entrada se puede usar una sola vez.</p>
+
+      @if (cargandoEventos()) {
+        <div class="loading-wrap"><div class="spinner"></div></div>
+      } @else if (errorEventos()) {
+        <div class="alert">{{ errorEventos() }}</div>
+      } @else {
+        <ul class="eventos">
+          @for (e of eventos(); track e.id) {
+            <li>
+              <button class="evento" type="button" (click)="elegir(e)">
+                <span class="evento-cuando">
+                  @if (esHoy(e.fecha)) { <span class="hoy">Hoy</span> }
+                  {{ formatFecha(e.fecha) }}hs
+                </span>
+                <span class="evento-nombre">{{ e.nombre }}</span>
+                <span class="evento-lugar">{{ e.estadioNombre }}
+                  @if (e.estado === 'POSTERGADO') { · <span class="postergado">Postergado</span> }
+                </span>
+                <span class="evento-presente">
+                  <strong>{{ e.ingresadas }}</strong> / {{ e.vendidas }} ingresaron
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="empty">No hay eventos próximos para controlar.</li>
+          }
+        </ul>
+      }
+    </div>
+  } @else {
+    <!-- Paso 2: escanear -->
+    @let ev = evento()!;
+    <div class="scan">
+      <header class="scan-header">
+        <div>
+          <p class="page-label">Controlando</p>
+          <h1 class="scan-titulo">{{ ev.nombre }}</h1>
+          <p class="scan-sub">{{ formatFecha(ev.fecha) }}hs · {{ ev.estadioNombre }}</p>
+        </div>
+        @if (contador(); as c) {
+          <div class="presente" role="status" aria-live="polite">
+            <span class="presente-num"><strong>{{ c.ingresadas }}</strong> / {{ c.vendidas }}</span>
+            <span class="presente-label">ingresaron · {{ porcentaje() }}%</span>
+            <span class="barra"><span class="barra-relleno" [style.width.%]="porcentaje()"></span></span>
+          </div>
+        }
+      </header>
+
+      <div class="visor" [class.sin-camara]="!camaraActiva()">
+        <video #video class="video" muted playsinline></video>
+
+        @if (errorCamara()) {
+          <div class="visor-aviso">
+            <p>{{ errorCamara() }}</p>
+            <button class="btn-outline" type="button" (click)="reintentarCamara()">Reintentar cámara</button>
+          </div>
+        } @else if (!camaraActiva()) {
+          <div class="visor-aviso"><div class="spinner"></div><p>Abriendo la cámara…</p></div>
+        }
+
+        @if (validando()) {
+          <div class="validando"><div class="spinner"></div></div>
+        }
+
+        <!-- Resultado a pantalla completa: se cierra solo o al tocarlo -->
+        @if (resultado(); as r) {
+          <button class="resultado" type="button" [class]="'resultado resultado--' + r.tono"
+                  (click)="cerrarResultado()" aria-live="assertive">
+            <span class="resultado-icono" aria-hidden="true">
+              {{ r.tono === 'ok' ? '✓' : r.tono === 'aviso' ? '!' : '✕' }}
+            </span>
+            <span class="resultado-titulo">{{ r.titulo }}</span>
+            @if (r.zona) {
+              <span class="resultado-lugar">{{ r.zona }}@if (r.lugar) { · {{ r.lugar }} }</span>
+            }
+            @if (r.titular) {
+              <span class="resultado-titular">{{ r.titular }}</span>
+            }
+            @if (r.detalle) {
+              <span class="resultado-detalle">{{ r.detalle }}</span>
+            }
+            <span class="resultado-cerrar">Tocá para seguir</span>
+          </button>
+        }
+      </div>
+
+      <div class="herramientas">
+        <form class="manual" (submit)="$event.preventDefault(); ingresarManual(codigoInput)">
+          <label class="sr-only" for="codigo-manual">Código de la entrada</label>
+          <input #codigoInput id="codigo-manual" class="input" type="text" autocomplete="off"
+                 autocapitalize="off" spellcheck="false"
+                 placeholder="¿No lee el QR? Ingresá el código" />
+          <button class="btn-primary" type="submit" [disabled]="validando()">Validar</button>
+        </form>
+        <button class="btn-outline sonido" type="button" (click)="toggleSonido()"
+                [attr.aria-pressed]="sonido()">
+          {{ sonido() ? '🔊 Sonido' : '🔇 Sin sonido' }}
+        </button>
+      </div>
+
+      <section class="historial">
+        <h2 class="historial-titulo">Últimos escaneos</h2>
+        <ul>
+          @for (h of historial(); track $index) {
+            <li class="historial-item" [class]="'historial-item historial-item--' + h.tono">
+              <span class="historial-hora">{{ formatHora(h.hora) }}</span>
+              <span class="historial-estado">{{ h.titulo }}</span>
+              <span class="historial-info">
+                @if (h.zona) { {{ h.zona }}@if (h.lugar) { · {{ h.lugar }} } }
+                @if (h.titular) { · {{ h.titular }} }
+                @if (!h.zona && h.detalle) { {{ h.detalle }} }
+              </span>
+            </li>
+          } @empty {
+            <li class="historial-vacio">Todavía no escaneaste ninguna entrada.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+</div>

@@ -59,8 +59,11 @@ export class RegisterComponent {
 
     this.authService.register(email, password, nombre).subscribe({
       next: () => this.router.navigate(['/']),
-      error: () => {
-        this.error = 'Error al registrarse. El email puede estar en uso.';
+      error: (err) => {
+        // 409: el email ya tiene cuenta; 400: algún dato inválido. El backend manda el texto para mostrar.
+        this.error = err?.status === 0
+          ? 'No pudimos conectarnos con el servidor. Probá de nuevo en un rato.'
+          : err?.error?.message || 'No pudimos crear la cuenta. Probá de nuevo.';
         this.loading = false;
       }
     });

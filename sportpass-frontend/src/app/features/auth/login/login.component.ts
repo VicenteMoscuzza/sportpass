@@ -52,8 +52,12 @@ export class LoginComponent {
 
     this.authService.login(email, password).subscribe({
       next: () => this.router.navigate(['/']),
-      error: () => {
-        this.error = 'Email o contraseña incorrectos';
+      error: (err) => {
+        this.error = err?.status === 401
+          ? 'Email o contraseña incorrectos'
+          : err?.status === 0
+            ? 'No pudimos conectarnos con el servidor. Probá de nuevo en un rato.'
+            : 'No pudimos iniciar sesión. Probá de nuevo.';
         this.loading = false;
       }
     });

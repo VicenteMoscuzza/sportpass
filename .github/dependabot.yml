@@ -2,6 +2,7 @@
 # Las alertas de seguridad (Dependabot alerts / security updates) se activan en Settings → Code security.
 # cooldown: espera unos días antes de proponer una versión recién publicada (los paquetes comprometidos
 # suelen detectarse y retirarse en ese lapso). No aplica a las actualizaciones de seguridad, que llegan enseguida.
+# semver-major-days solo vale en ecosistemas con versionado semántico (Maven, npm); en docker y Actions, no.
 version: 2
 
 updates:
@@ -33,15 +34,15 @@ updates:
   - package-ecosystem: docker
     directory: /sportpass-backend
     schedule: { interval: weekly, day: monday }
-    cooldown: { default-days: 7, semver-major-days: 30 }
+    cooldown: { default-days: 7 }
 
   - package-ecosystem: docker-compose
     directory: /ci
     schedule: { interval: weekly, day: monday }
-    cooldown: { default-days: 7, semver-major-days: 30 }
+    cooldown: { default-days: 7 }
 
   # Actions fijadas por SHA: Dependabot actualiza el SHA y el comentario con la versión.
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }
-    cooldown: { default-days: 7, semver-major-days: 30 }
+    cooldown: { default-days: 7 }

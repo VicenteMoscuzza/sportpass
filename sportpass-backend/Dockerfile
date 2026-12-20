@@ -1,5 +1,5 @@
 # ---------- build: compila el jar con Maven ----------
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /app
 
 # Primero solo el pom: las dependencias quedan en caché mientras no cambie.

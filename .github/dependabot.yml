@@ -36,6 +36,9 @@ updates:
       # SDK 3.x cambia la API de pagos: migración manual.
       - dependency-name: com.mercadopago:sdk-java
         update-types: [version-update:semver-major]
+      # springdoc 3.x requiere Spring Boot 4: llega con esa migración.
+      - dependency-name: org.springdoc:*
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /sportpass-frontend
@@ -71,9 +74,10 @@ updates:
       # La app compila y corre con Java 17: cambiar de JDK es una decisión, no un parche.
       - dependency-name: eclipse-temurin
         update-types: [version-update:semver-major]
-      # El tag de maven lleva el JDK (3.9-eclipse-temurin-17): un minor de Maven puede traer otro JDK.
+      # Imagen de build (3.9-eclipse-temurin-17): Dependabot propone cambiarle el JDK del tag (temurin-26)
+      # sin que cambie la versión de Maven, así que update-types no alcanza para frenarlo. Esta imagen solo
+      # compila el jar (no llega a producción, que usa eclipse-temurin:17-jre-alpine): se actualiza a mano.
       - dependency-name: maven
-        update-types: [version-update:semver-major, version-update:semver-minor]
 
   # Postgres del entorno DAST: misma versión mayor que producción.
   - package-ecosystem: docker-compose

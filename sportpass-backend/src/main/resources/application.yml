@@ -58,6 +58,11 @@ server:
     whitelabel:
       enabled: false
 
+# Contrato OpenAPI en /v3/api-docs: solo para el escaneo DAST de CI. En producción queda apagado.
+springdoc:
+  api-docs:
+    enabled: ${SPORTPASS_API_DOCS:false}
+
 jwt:
   secret: ${SPORTPASS_JWT_SECRET}
   expiration: 86400000

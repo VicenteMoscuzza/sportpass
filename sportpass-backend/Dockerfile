@@ -10,7 +10,7 @@ COPY src ./src
 RUN mvn -q -B package -DskipTests
 
 # ---------- runtime: solo el JRE y el jar ----------
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 # apk upgrade: parches de seguridad del sistema base (openssl, busybox...) publicados

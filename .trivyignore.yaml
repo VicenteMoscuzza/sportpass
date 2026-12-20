@@ -1,0 +1,18 @@
+# Excepciones de Trivy: riesgos aceptados, cada uno con su justificación y fecha de vencimiento.
+# Al vencer, Trivy vuelve a reportarlo y el pipeline falla hasta revisarlo de nuevo.
+# Agregar una excepción requiere el mismo análisis: no alcanza con "no hay arreglo".
+
+vulnerabilities:
+  - id: CVE-2026-47884
+    expired_at: 2027-03-31
+    statement: >-
+      spring-webmvc 6.2.x: RCE vía XsltView. El arreglo solo existe en Spring Framework 7.0.9
+      (Spring Boot 4). SportPass es una API REST que devuelve JSON: no usa XsltView ni
+      ningún ViewResolver (verificado con grep en src/main). Pendiente: migrar a Spring Boot 4.
+
+  - id: CVE-2026-47890
+    expired_at: 2027-03-31
+    statement: >-
+      spring-webmvc 6.2.x: corrupción de streams en Server-Sent Events con fragmentos de vista.
+      El arreglo solo existe en 7.0.9. SportPass no usa SseEmitter ni vistas (las notificaciones
+      en tiempo real van por WebSocket). Pendiente: migrar a Spring Boot 4.

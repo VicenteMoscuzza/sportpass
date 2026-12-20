@@ -1,0 +1,48 @@
+# Entorno efímero para el escaneo DAST (OWASP ZAP): Postgres + backend construido desde el Dockerfile real.
+# Lo levanta ci/dast.sh, tanto en GitHub Actions como en local. Se destruye al terminar.
+# Los secretos (contraseña de la base, JWT) los genera dast.sh en cada corrida: acá no hay ninguno.
+
+name: sportpass-dast
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sportpass
+      POSTGRES_USER: sportpass
+      POSTGRES_PASSWORD: ${CI_DB_PASSWORD:?generada por ci/dast.sh}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sportpass -d sportpass"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ../sportpass-backend
+    image: sportpass-backend:ci
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPORTPASS_DB_URL: jdbc:postgresql://db:5432/sportpass
+      SPORTPASS_DB_USERNAME: sportpass
+      SPORTPASS_DB_PASSWORD: ${CI_DB_PASSWORD:?generada por ci/dast.sh}
+      SPORTPASS_JWT_SECRET: ${CI_JWT_SECRET:?generado por ci/dast.sh}
+      # Valores falsos: Mercado Pago y el SMTP no se contactan durante el escaneo
+      # (los mails son asíncronos y un pago con este token falla con un error controlado).
+      SPORTPASS_MP_ACCESS_TOKEN: TEST-ci-sin-token
+      SPORTPASS_MAIL_HOST: smtp.invalid
+      SPORTPASS_MAIL_USERNAME: ci@sportpass.invalid
+      SPORTPASS_MAIL_PASSWORD: ci
+      SPORTPASS_FRONTEND_URL: http://localhost:4200
+      SPORTPASS_SHOW_SQL: "false"
+      # Publica /v3/api-docs para que ZAP conozca todos los endpoints.
+      SPORTPASS_API_DOCS: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/salud || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+      start_period: 20s

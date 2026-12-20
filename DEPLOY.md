@@ -49,6 +49,7 @@ Las tablas y los datos iniciales los crea Flyway la primera vez que arranca el b
    - **Region**: Virginia (US East)
    - **Instance type**: Free
    - **Health Check Path** (en Advanced): `/api/salud`
+   - **Auto-Deploy** (en Settings, una vez creado): **After CI Checks Pass**. Render espera a que el pipeline DevSecOps de GitHub Actions esté en verde antes de desplegar (ver la sección DevSecOps del README).
 3. **Environment Variables**:
 
    | Variable | Valor |

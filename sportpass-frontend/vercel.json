@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://sportpass-api.onrender.com/api/:path*"
+      "destination": "https://sportpass-api-l70l.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",

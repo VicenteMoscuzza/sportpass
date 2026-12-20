@@ -109,7 +109,7 @@
 		<dependency>
     		<groupId>com.mercadopago</groupId>
     		<artifactId>sdk-java</artifactId>
-    		<version>2.1.7</version>
+    		<version>3.7.0</version>
     		<!-- El SDK declara maven-javadoc-plugin como dependencia de compilación (error de su pom):
     		     metía en el jar de producción maven-core 3.0, commons-text 1.9 (Text4Shell), dom4j 1.1,
     		     velocity 1.7 y otras librerías con CVEs críticos que la app nunca usa. Lo detectó Trivy en CI. -->

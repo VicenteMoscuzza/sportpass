@@ -1,0 +1,237 @@
+# Pipeline DevSecOps de SportPass.
+#
+#   secretos ─┐
+#   sast ─────┤
+#   sca ──────┼──> security-gate  (check obligatorio para mergear a main; Render despliega solo si pasa)
+#   build ────┤
+#   dast ─────┘
+#
+# Cada job bloquea por su cuenta; "security-gate" los resume en un único check para la protección de main.
+# Las Actions están fijadas por SHA de commit y las imágenes de las herramientas por digest:
+# una tag se puede mover, un SHA no (evita ataques de supply chain sobre el propio pipeline).
+# Dependabot propone las actualizaciones de ambas.
+
+name: DevSecOps
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Todos los lunes: aparecen CVEs nuevos aunque el código no cambie.
+  schedule:
+    - cron: "0 9 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  SEMGREP_IMAGE: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+
+jobs:
+  # ---------------------------------------------------------------- Secret scanning
+  secretos:
+    name: Secretos (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # todo el historial: un secreto borrado en un commit posterior sigue expuesto
+
+      - name: Gitleaks sobre todo el historial
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE" \
+            git /repo --redact --verbose --exit-code 1 \
+            --report-format sarif --report-path /repo/gitleaks.sarif
+
+      - name: Reporte
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitleaks
+          path: gitleaks.sarif
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------- SAST
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # subir el SARIF a la pestaña Security
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Cualquier hallazgo bloquea. Un falso positivo se silencia en el código con
+      # "// nosemgrep: <regla>" y un comentario que explique por qué.
+      - name: Semgrep (Java, TypeScript, OWASP Top 10, Dockerfile)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --metrics=off --error \
+            --config p/java --config p/typescript --config p/owasp-top-ten --config p/dockerfile \
+            --sarif-output=semgrep.sarif --text
+
+      - name: Subir resultados a GitHub Security
+        if: always() && hashFiles('semgrep.sarif') != ''
+        continue-on-error: true # en repos privados sin GitHub Advanced Security no está disponible
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+  # ---------------------------------------------------------------- SCA
+  sca:
+    name: SCA (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      # Trivy en contenedor; el volumen trivy-cache comparte la base de CVEs (~150 MB) entre pasos.
+      TRIVY: >-
+        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
+        -v ${{ github.workspace }}:/src -w /src
+        aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Imagen completa: sistema base (Alpine) + todas las librerías dentro del jar, incluidas las transitivas.
+      - name: Construir la imagen del backend
+        run: docker build -t sportpass-backend:ci sportpass-backend
+
+      # Política: bloquea un CRITICAL que tenga versión corregida. Los riesgos aceptados viven en
+      # .trivyignore.yaml, cada uno con justificación y fecha de vencimiento.
+      - name: Trivy - imagen del backend (bloquea CRITICAL)
+        run: |
+          $TRIVY \
+            image --scanners vuln --severity CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore.yaml --exit-code 1 sportpass-backend:ci
+
+      - name: Trivy - dependencias del frontend (bloquea CRITICAL)
+        run: |
+          $TRIVY \
+            fs --scanners vuln --severity CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore.yaml --exit-code 1 sportpass-frontend/package-lock.json
+
+      # HIGH no bloquea, pero queda a la vista en el resumen del job y en la pestaña Security.
+      - name: Reporte HIGH + CRITICAL
+        if: always()
+        run: |
+          $TRIVY \
+            image --scanners vuln --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml \
+            --format sarif --output trivy-image.sarif sportpass-backend:ci
+          {
+            echo "## Trivy: HIGH y CRITICAL (informativo)"
+            echo '```'
+            $TRIVY \
+              image --quiet --scanners vuln --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml sportpass-backend:ci
+            $TRIVY \
+              fs --quiet --scanners vuln --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml sportpass-frontend/package-lock.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir resultados a GitHub Security
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy
+
+  # ---------------------------------------------------------------- Build + tests
+  build:
+    name: Build y tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sportpass
+          POSTGRES_USER: sportpass
+          POSTGRES_PASSWORD: sportpass-ci # base efímera del runner, sin datos reales
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sportpass" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      SPORTPASS_DB_URL: jdbc:postgresql://localhost:5432/sportpass
+      SPORTPASS_DB_USERNAME: sportpass
+      SPORTPASS_DB_PASSWORD: sportpass-ci
+      SPORTPASS_MP_ACCESS_TOKEN: TEST-ci-sin-token
+      SPORTPASS_MAIL_USERNAME: ci@sportpass.invalid
+      SPORTPASS_MAIL_PASSWORD: ci
+      SPORTPASS_SHOW_SQL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Backend - compilar y testear
+        working-directory: sportpass-backend
+        run: |
+          export SPORTPASS_JWT_SECRET="$(openssl rand -hex 32)"
+          ./mvnw -B -ntp verify
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: sportpass-frontend/package-lock.json
+
+      - name: Frontend - build
+        working-directory: sportpass-frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+  # ---------------------------------------------------------------- DAST
+  dast:
+    name: DAST (OWASP ZAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Entorno efímero (Postgres + backend en contenedores) y escaneo activo autenticado. Ver ci/dast.sh.
+      - name: Escaneo DAST
+        run: bash ci/dast.sh
+
+      - name: Reportes de ZAP
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap
+          path: |
+            ci/zap/out/report.html
+            ci/zap/out/report.json
+            ci/zap/out/report.md
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------- Gate
+  # Único check que se marca como obligatorio en la protección de main.
+  security-gate:
+    name: Security gate
+    if: always()
+    needs: [secretos, sast, sca, build, dast]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos los controles pasaron
+        env:
+          RESULTADOS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTADOS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTADOS" | jq -e 'all(.[]; .result == "success")' > /dev/null \
+            || { echo "::error::Hay controles de seguridad que fallaron: no se puede mergear ni desplegar"; exit 1; }

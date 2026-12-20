@@ -1,0 +1,47 @@
+# Dependabot: PRs automáticos con versiones nuevas. Cada PR pasa por el pipeline DevSecOps antes de mergearse.
+# Las alertas de seguridad (Dependabot alerts / security updates) se activan en Settings → Code security.
+# cooldown: espera unos días antes de proponer una versión recién publicada (los paquetes comprometidos
+# suelen detectarse y retirarse en ese lapso). No aplica a las actualizaciones de seguridad, que llegan enseguida.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /sportpass-backend
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7, semver-major-days: 30 }
+    open-pull-requests-limit: 5
+    groups:
+      spring:
+        patterns: ["org.springframework*", "io.spring*"]
+        update-types: [minor, patch]
+    ignore:
+      # Spring Boot 4 es una migración mayor: se hace a mano, no en un PR automático.
+      - dependency-name: org.springframework.boot:spring-boot-starter-parent
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /sportpass-frontend
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7, semver-major-days: 30 }
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+        update-types: [minor, patch]
+
+  # Imágenes base del Dockerfile (Maven/Temurin) y del entorno DAST (Postgres).
+  - package-ecosystem: docker
+    directory: /sportpass-backend
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7, semver-major-days: 30 }
+
+  - package-ecosystem: docker-compose
+    directory: /ci
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7, semver-major-days: 30 }
+
+  # Actions fijadas por SHA: Dependabot actualiza el SHA y el comentario con la versión.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7, semver-major-days: 30 }

@@ -13,8 +13,11 @@ RUN mvn -q -B package -DskipTests
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-# Usuario sin privilegios para correr la app.
-RUN addgroup -S sportpass && adduser -S sportpass -G sportpass \
+# apk upgrade: parches de seguridad del sistema base (openssl, busybox...) publicados
+# después de la imagen de Temurin; Trivy los marca si faltan.
+# Después, un usuario sin privilegios para correr la app.
+RUN apk upgrade --no-cache \
+    && addgroup -S sportpass && adduser -S sportpass -G sportpass \
     && apk add --no-cache tzdata
 USER sportpass
 

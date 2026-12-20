@@ -3,6 +3,10 @@
 # cooldown: espera unos días antes de proponer una versión recién publicada (los paquetes comprometidos
 # suelen detectarse y retirarse en ese lapso). No aplica a las actualizaciones de seguridad, que llegan enseguida.
 # semver-major-days solo vale en ecosistemas con versionado semántico (Maven, npm); en docker y Actions, no.
+#
+# Grupos: las librerías que tienen que moverse juntas (Angular, jjwt, zxing) van en un solo PR, tanto en
+# actualizaciones de versión como de seguridad. Sueltas, cada PR rompe el build por versiones mezcladas.
+# Ignorados: los saltos mayores que son migraciones (Angular, Mercado Pago SDK, Java, Postgres). Se hacen a mano.
 version: 2
 
 updates:
@@ -13,11 +17,24 @@ updates:
     open-pull-requests-limit: 5
     groups:
       spring:
+        applies-to: version-updates
         patterns: ["org.springframework*", "io.spring*"]
         update-types: [minor, patch]
+      jjwt:
+        applies-to: version-updates
+        patterns: ["io.jsonwebtoken:*"]
+      zxing:
+        applies-to: version-updates
+        patterns: ["com.google.zxing:*"]
+      seguridad:
+        applies-to: security-updates
+        patterns: ["*"]
     ignore:
       # Spring Boot 4 es una migración mayor: se hace a mano, no en un PR automático.
       - dependency-name: org.springframework.boot:spring-boot-starter-parent
+        update-types: [version-update:semver-major]
+      # SDK 3.x cambia la API de pagos: migración manual.
+      - dependency-name: com.mercadopago:sdk-java
         update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
@@ -27,19 +44,45 @@ updates:
     open-pull-requests-limit: 5
     groups:
       angular:
-        patterns: ["@angular/*", "@angular-devkit/*"]
+        applies-to: version-updates
+        patterns: ["@angular/*", "@angular-devkit/*", "zone.js", "typescript"]
         update-types: [minor, patch]
+      seguridad:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # Angular nuevo (y su TypeScript) se migra con `ng update`, no con un PR automático.
+      - dependency-name: "@angular/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@angular-devkit/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # zone.js 0.x: cada minor acompaña a una versión mayor de Angular.
+      - dependency-name: zone.js
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
-  # Imágenes base del Dockerfile (Maven/Temurin) y del entorno DAST (Postgres).
+  # Imágenes base del Dockerfile (Maven/Temurin).
   - package-ecosystem: docker
     directory: /sportpass-backend
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
+    ignore:
+      # La app compila y corre con Java 17: cambiar de JDK es una decisión, no un parche.
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+      # El tag de maven lleva el JDK (3.9-eclipse-temurin-17): un minor de Maven puede traer otro JDK.
+      - dependency-name: maven
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
+  # Postgres del entorno DAST: misma versión mayor que producción.
   - package-ecosystem: docker-compose
     directory: /ci
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
 
   # Actions fijadas por SHA: Dependabot actualiza el SHA y el comentario con la versión.
   - package-ecosystem: github-actions

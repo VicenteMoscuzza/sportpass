@@ -120,6 +120,14 @@
     			</exclusion>
     		</exclusions>
 		</dependency>
+		<!-- El cliente HTTP del SDK usa commons-lang 2 (StringUtils) sin declararlo: llegaba de rebote por
+		     maven-javadoc-plugin. Al excluirlo, toda llamada a Mercado Pago tiraba NoClassDefFoundError.
+		     Lo cubre MercadoPagoSdkTest. -->
+		<dependency>
+			<groupId>commons-lang</groupId>
+			<artifactId>commons-lang</artifactId>
+			<version>2.6</version>
+		</dependency>
 		<!-- Contrato OpenAPI de la API (/v3/api-docs). Apagado por defecto: solo se prende en CI
 		     (SPORTPASS_API_DOCS=true) para que OWASP ZAP conozca todos los endpoints. -->
 		<dependency>

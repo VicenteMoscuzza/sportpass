@@ -173,7 +173,10 @@ $aviso: #ffb020;
   background: #000;
   border: 1px solid var(--border);
 
-  &.sin-camara .video { visibility: hidden; }
+  // Con opacity y no con visibility/display: qr-scanner revisa el video al crearse y, si lo ve
+  // oculto con visibility o display, lo achica a 0×0 con estilos inline que no se van nunca
+  // (lo hace para que Safari no corte la reproducción) y el visor queda negro aunque escanee.
+  &.sin-camara .video { opacity: 0; }
 }
 
 .video {
